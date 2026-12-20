@@ -4,7 +4,7 @@
  * dont les libellés sont codés en anglais. Même structure que les composants d'origine.
  */
 import * as React from "react";
-import { Track, RoomEvent } from "livekit-client";
+import { Track } from "livekit-client";
 import { isEqualTrackRef, isTrackReference, type TrackReferenceOrPlaceholder, type WidgetState } from "@livekit/components-core";
 import {
   CarouselLayout,
@@ -191,8 +191,8 @@ export function Conference() {
       { source: Track.Source.Camera, withPlaceholder: true },
       { source: Track.Source.ScreenShare, withPlaceholder: false },
     ],
-    { updateOnlyOn: [RoomEvent.ActiveSpeakersChanged], onlySubscribed: false },
-  );
+    { onlySubscribed: false },
+  ).filter((p) => p.participant.attributes?.statut !== "attente"); // les personnes en salle d'attente restent invisibles
   const partages = pistes.filter(isTrackReference).filter((p) => p.publication.source === Track.Source.ScreenShare);
   const focus = usePinnedTracks(contexte)?.[0];
   const autres = pistes.filter((p) => !isEqualTrackRef(p, focus));

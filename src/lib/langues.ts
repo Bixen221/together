@@ -15,10 +15,25 @@ export const LANGUES: Langue[] = [
   { code: "tr", nom: "Turc", natif: "Türkçe", couleur: "#8f2d56" },
 ];
 
-export const NIVEAUX = ["Tous niveaux", "Débutant", "Intermédiaire", "Avancé"] as const;
+export const NIVEAUX = ["Tous niveaux", "Débutant", "Intermédiaire", "Avancé", "Natif"] as const;
 
-export const MAX_PARTICIPANTS = 10;
+export const PLACES_MIN = 2;
+export const PLACES_MAX = 10;
+export const LANGUES_MAX = 2;
 
 export function trouverLangue(code: string) {
   return LANGUES.find((l) => l.code === code);
 }
+
+/** Forme publique d'un salon, telle que l'API la renvoie. */
+export type SalonPublic = {
+  id: string;
+  titre: string;
+  langues: string[];
+  niveau: string;
+  creePar: string;
+  places: number;
+  presents: number;
+  enAttente: number;
+  creeLe: number;
+};

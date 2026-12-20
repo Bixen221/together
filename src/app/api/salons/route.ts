@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { randomBytes } from "node:crypto";
-import { lireMeta, nettoyer, serviceSalons } from "@/lib/livekit";
-import { MAX_PARTICIPANTS, NIVEAUX, trouverLangue } from "@/lib/langues";
+import { estAdmis, estEnAttente, hacher, lireMeta, nettoyer, serviceSalons } from "@/lib/livekit";
+import { LANGUES_MAX, NIVEAUX, PLACES_MAX, PLACES_MIN, trouverLangue, type SalonPublic } from "@/lib/langues";
 
 // Anti-abus simple : au plus 5 salons créés par adresse IP et par tranche de 10 minutes.
 // La mémoire est propre à chaque instance serveur : c'est un frein, pas une garantie.
@@ -12,46 +12,60 @@ const MAX_CREATIONS = 5;
 function tropDeCreations(ip: string) {
   const maintenant = Date.now();
   const recentes = (creations.get(ip) ?? []).filter((t) => maintenant - t < FENETRE_MS);
-  if (recentes.length >= MAX_CREATIONS) {
-    creations.set(ip, recentes);
-    return true;
-  }
-  recentes.push(maintenant);
+  const refus = recentes.length >= MAX_CREATIONS;
+  if (!refus) recentes.push(maintenant);
   creations.set(ip, recentes);
-  return false;
+  return refus;
 }
 
 export async function GET(request: Request) {
-  const langue = new URL(request.url).searchParams.get("langue") ?? "";
-  if (!trouverLangue(langue)) {
-    return NextResponse.json({ erreur: "Langue inconnue" }, { status: 400 });
-  }
-  const salons = await serviceSalons().listRooms();
+  const filtre = new URL(request.url).searchParams.get("langue");
+  const service = serviceSalons();
+  const rooms = await service.listRooms();
+
+  const salons = await Promise.all(
+    rooms.map(async (room): Promise<SalonPublic | null> => {
+      const meta = lireMeta(room.metadata);
+      if (!meta) return null;
+      if (filtre && !meta.langues.includes(filtre)) return null;
+      const participants = room.numParticipants > 0 ? await service.listParticipants(room.name) : [];
+      return {
+        id: room.name,
+        titre: meta.titre,
+        langues: meta.langues,
+        niveau: meta.niveau,
+        creePar: meta.creePar,
+        places: meta.places,
+        presents: participants.filter(estAdmis).length,
+        enAttente: participants.filter(estEnAttente).length,
+        creeLe: Number(room.creationTime) * 1000,
+      };
+    }),
+  );
+
   const liste = salons
-    .map((s) => ({ s, meta: lireMeta(s.metadata) }))
-    .filter(({ meta }) => meta?.langue === langue)
-    .map(({ s, meta }) => ({
-      id: s.name,
-      titre: meta!.titre,
-      niveau: meta!.niveau,
-      creePar: meta!.creePar,
-      participants: s.numParticipants,
-      max: MAX_PARTICIPANTS,
-      creeLe: Number(s.creationTime) * 1000,
-    }))
-    .sort((a, b) => b.participants - a.participants || b.creeLe - a.creeLe);
+    .filter((s): s is SalonPublic => s !== null)
+    .sort((a, b) => b.presents - a.presents || b.creeLe - a.creeLe);
   return NextResponse.json({ salons: liste });
 }
 
 export async function POST(request: Request) {
   const corps = await request.json().catch(() => ({}));
-  const langue = trouverLangue(corps.langue);
   const titre = nettoyer(corps.titre, 60);
   const pseudo = nettoyer(corps.pseudo, 24);
   const niveau = NIVEAUX.includes(corps.niveau) ? corps.niveau : NIVEAUX[0];
+  const places = Math.round(Number(corps.places));
+  const langues: string[] = Array.isArray(corps.langues)
+    ? [...new Set<string>(corps.langues.filter((c: unknown) => typeof c === "string" && trouverLangue(c)))]
+    : [];
 
-  if (!langue) return NextResponse.json({ erreur: "Langue inconnue" }, { status: 400 });
-  if (titre.length < 3) return NextResponse.json({ erreur: "Le titre doit faire au moins 3 caractères" }, { status: 400 });
+  if (langues.length < 1 || langues.length > LANGUES_MAX) {
+    return NextResponse.json({ erreur: `Choisissez 1 ou ${LANGUES_MAX} langues` }, { status: 400 });
+  }
+  if (!(places >= PLACES_MIN && places <= PLACES_MAX)) {
+    return NextResponse.json({ erreur: `Le nombre de places va de ${PLACES_MIN} à ${PLACES_MAX}` }, { status: 400 });
+  }
+  if (titre.length < 3) return NextResponse.json({ erreur: "Le sujet doit faire au moins 3 caractères" }, { status: 400 });
   if (pseudo.length < 2) return NextResponse.json({ erreur: "Pseudo manquant" }, { status: 400 });
 
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? "inconnue";
@@ -59,14 +73,16 @@ export async function POST(request: Request) {
     return NextResponse.json({ erreur: "Trop de salons créés. Réessayez dans quelques minutes." }, { status: 429 });
   }
 
-  const id = `${langue.code}-${randomBytes(5).toString("hex")}`;
+  const id = randomBytes(6).toString("hex");
+  const cle = randomBytes(24).toString("hex");
   await serviceSalons().createRoom({
     name: id,
     // Un salon jamais rejoint disparaît après 5 minutes, un salon vidé après 2 minutes.
     emptyTimeout: 5 * 60,
     departureTimeout: 2 * 60,
-    maxParticipants: MAX_PARTICIPANTS,
-    metadata: JSON.stringify({ titre, langue: langue.code, niveau, creePar: pseudo }),
+    // Quelques places en plus pour les personnes en salle d'attente.
+    maxParticipants: places + 5,
+    metadata: JSON.stringify({ titre, langues, niveau, places, creePar: pseudo, hashCle: hacher(cle) }),
   });
-  return NextResponse.json({ id }, { status: 201 });
+  return NextResponse.json({ id, cle }, { status: 201 });
 }

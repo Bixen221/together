@@ -35,3 +35,21 @@ body {
 .bouton {
   @apply inline-flex items-center justify-center gap-2 rounded-xl bg-accent px-5 py-3 font-semibold text-white transition hover:bg-accent-fonce disabled:cursor-not-allowed disabled:opacity-50;
 }
+
+/* La modale s'ouvre en glissant depuis le bas sur mobile. */
+.modale[open] {
+  animation: apparition 0.22s ease-out;
+}
+@keyframes apparition {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+
+.sans-barre {
+  scrollbar-width: none;
+}
+.sans-barre::-webkit-scrollbar {
+  display: none;
+}
