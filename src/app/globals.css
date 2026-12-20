@@ -28,12 +28,14 @@ body {
   font-family: var(--font-texte), system-ui, sans-serif;
 }
 
+@layer components {
 .champ {
   @apply w-full rounded-xl border border-trait bg-carte px-4 py-3 text-base outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/20;
 }
 
 .bouton {
   @apply inline-flex items-center justify-center gap-2 rounded-xl bg-accent px-5 py-3 font-semibold text-white transition hover:bg-accent-fonce disabled:cursor-not-allowed disabled:opacity-50;
+}
 }
 
 /* La modale s'ouvre en glissant depuis le bas sur mobile. */

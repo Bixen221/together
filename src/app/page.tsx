@@ -94,7 +94,7 @@ export default function Accueil() {
       <Entete
         droite={
           <>
-            <BoutonInstaller className="hidden sm:inline-flex" />
+            <span className="hidden sm:block"><BoutonInstaller /></span>
             <button type="button" onClick={() => setCreation(true)} className="bouton hidden py-2 sm:inline-flex">
               <IconePlus /> Créer un salon
             </button>
@@ -110,7 +110,7 @@ export default function Accueil() {
           <p className="mt-3 max-w-xl text-base text-doux sm:text-lg">
             Rejoignez un salon d&apos;un simple clic et pratiquez en appel de groupe. Pas de compte : un pseudo suffit.
           </p>
-          <BoutonInstaller className="mt-4 sm:hidden" />
+          <div className="mt-4 sm:hidden"><BoutonInstaller /></div>
         </section>
 
         <div className="sticky top-[calc(57px+env(safe-area-inset-top))] z-10 -mx-4 bg-fond/95 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6">
