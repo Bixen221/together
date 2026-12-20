@@ -22,7 +22,7 @@ Plateforme d'appels de groupe (audio + vidéo, 2 à 10 personnes) pour pratiquer
 - PWA : `src/app/manifest.ts`, icônes `public/icons/`, `public/sw.js`. Le service worker ne met en cache que la page hors ligne : ne jamais y cacher l'API ni les appels.
 
 ## Économie des quotas gratuits
-- L'accueil rafraîchit `/api/salons` toutes les 15 s, seulement onglet visible. La réponse est cachée 5 s par le CDN (`s-maxage=5`). Ne pas réduire ces valeurs sans raison : offre Hobby de Vercel = 1 M d'appels de fonction par mois.
+- L'accueil rafraîchit `/api/salons` toutes les 10 s, seulement onglet visible. La réponse est cachée 5 s par le CDN (`s-maxage=5`, sans stale-while-revalidate : un nouveau salon apparaît en 15 s au pire). Ne pas réduire ces valeurs sans raison : offre Hobby de Vercel = 1 M d'appels de fonction par mois.
 
 ## Pièges connus
 - Avec `cacheComponents`, une page client qui utilise `useParams` doit être enveloppée dans `<Suspense>` (voir `src/app/salon/[id]/page.tsx`). `export const dynamic` est interdit dans les routes.

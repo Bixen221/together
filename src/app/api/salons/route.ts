@@ -49,7 +49,7 @@ export async function GET(request: Request) {
   // Le CDN de Vercel garde la réponse 5 s : tous les visiteurs d'une même fenêtre partagent un seul calcul.
   return NextResponse.json(
     { salons: liste },
-    { headers: { "Cache-Control": "public, s-maxage=5, stale-while-revalidate=10" } },
+    { headers: { "Cache-Control": "public, s-maxage=5" } },
   );
 }
 

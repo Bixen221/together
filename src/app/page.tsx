@@ -82,7 +82,7 @@ export default function Accueil() {
     }
   }, []);
 
-  // Rafraîchit la liste toutes les 15 s, seulement quand l'onglet est visible,
+  // Rafraîchit la liste toutes les 10 s, seulement quand l'onglet est visible,
   // et tout de suite quand on y revient : beaucoup moins d'appels au serveur.
   useEffect(() => {
     let minuterie: ReturnType<typeof setInterval> | undefined;
@@ -90,7 +90,7 @@ export default function Accueil() {
       clearInterval(minuterie);
       if (document.hidden) return;
       charger();
-      minuterie = setInterval(charger, 15000);
+      minuterie = setInterval(charger, 10000);
     };
     const premier = setTimeout(demarrer, 0);
     document.addEventListener("visibilitychange", demarrer);
