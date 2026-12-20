@@ -12,7 +12,8 @@ import {
 } from "@livekit/components-react";
 import { Conference } from "@/components/Conference";
 import { PastilleLangue } from "@/components/Langues";
-import { usePseudo } from "@/components/usePseudo";
+import { ChampPseudo } from "@/components/ChampPseudo";
+import { pseudoFinal, usePseudo } from "@/components/usePseudo";
 
 type InfosSalon = { titre: string; langues: string[]; niveau: string; places: number; creePar: string };
 type Connexion = { cle: string; jeton: string; url: string; statut: "admis" | "attente"; proprio: boolean; salon: InfosSalon };
@@ -123,15 +124,15 @@ function Interieur({ connexion, salon, cle, onQuitter }: { connexion: Connexion;
 export function Salon() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const [pseudo, setPseudo] = usePseudo();
+  const [pseudo] = usePseudo();
   const [connexion, setConnexion] = useState<Connexion | null>(null);
   const [erreur, setErreur] = useState("");
   const [refuse, setRefuse] = useState(false);
   const [envoi, setEnvoi] = useState(false);
   const [copie, setCopie] = useState(false);
 
-  async function entrer(e: React.FormEvent) {
-    e.preventDefault();
+  async function entrer(e?: React.FormEvent) {
+    e?.preventDefault();
     setEnvoi(true);
     setErreur("");
     setRefuse(false);
@@ -139,7 +140,7 @@ export function Salon() {
     const rep = await fetch("/api/token", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ salon: id, pseudo, cle: cle || undefined }),
+      body: JSON.stringify({ salon: id, pseudo: pseudoFinal(pseudo), cle: cle || undefined }),
     });
     const donnees = await rep.json().catch(() => ({}));
     if (rep.ok) setConnexion({ ...donnees, cle });
@@ -161,6 +162,21 @@ export function Salon() {
     setCopie(true);
     setTimeout(() => setCopie(false), 2000);
   }
+
+  // Arrivée depuis une pop-up (création ou « Rejoindre ») : on entre sans repasser par le formulaire.
+  const entrerRef = useRef(entrer);
+  useEffect(() => {
+    entrerRef.current = entrer;
+  });
+  useEffect(() => {
+    const cleAuto = `together:auto:${id}`;
+    if (sessionStorage.getItem(cleAuto) !== "1") return;
+    const t = setTimeout(() => {
+      sessionStorage.removeItem(cleAuto);
+      entrerRef.current();
+    }, 0);
+    return () => clearTimeout(t);
+  }, [id]);
 
   if (connexion) {
     const s = connexion.salon;
@@ -212,19 +228,10 @@ export function Salon() {
             <p className="mt-2 text-sm text-doux">
               Votre navigateur va demander l&apos;accès au micro et à la caméra. Vous pourrez les couper à tout moment.
             </p>
-            <label htmlFor="pseudo" className="mt-5 block text-sm font-semibold">Votre pseudo</label>
-            <input
-              id="pseudo"
-              className="champ mt-1.5"
-              placeholder="Ex. Awa, Tom, Lina…"
-              maxLength={24}
-              value={pseudo ?? ""}
-              onChange={(e) => setPseudo(e.target.value)}
-              autoComplete="off"
-              required
-              minLength={2}
-            />
-            <button className="bouton mt-5 w-full py-4" disabled={envoi || (pseudo ?? "").trim().length < 2}>
+            <div className="mt-5">
+              <ChampPseudo id="pseudo" />
+            </div>
+            <button className="bouton mt-5 w-full py-4" disabled={envoi}>
               {envoi ? "Connexion…" : "Entrer dans le salon"}
             </button>
             {erreur && <p className="mt-3 text-sm text-accent">{erreur}</p>}

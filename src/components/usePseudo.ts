@@ -26,3 +26,13 @@ export function usePseudo() {
   }, []);
   return [pseudo, changer] as const;
 }
+
+/** Pseudo à utiliser : celui saisi, sinon un pseudo d'invité généré une fois et gardé. */
+export function pseudoFinal(saisi: string | null) {
+  const propre = (saisi ?? "").trim();
+  if (propre) return propre;
+  const invite = `Invité ${Math.floor(1000 + Math.random() * 9000)}`;
+  localStorage.setItem(CLE, invite);
+  abonnes.forEach((a) => a());
+  return invite;
+}

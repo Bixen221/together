@@ -17,9 +17,9 @@ import {
 export async function POST(request: Request) {
   const corps = await request.json().catch(() => ({}));
   const salon = nettoyer(corps.salon, 40);
-  const pseudo = nettoyer(corps.pseudo, 24);
-  if (!salon || pseudo.length < 2) {
-    return NextResponse.json({ erreur: "Salon ou pseudo manquant" }, { status: 400 });
+  const pseudo = nettoyer(corps.pseudo, 24) || "Invité";
+  if (!salon) {
+    return NextResponse.json({ erreur: "Salon manquant" }, { status: 400 });
   }
 
   const service = serviceSalons();

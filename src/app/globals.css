@@ -55,3 +55,20 @@ body {
 .sans-barre::-webkit-scrollbar {
   display: none;
 }
+
+/* Discussion du salon : panneau latéral sur grand écran, plein écran sur mobile. */
+.lk-video-conference {
+  position: relative;
+}
+.lk-chat {
+  border-left: 1px solid rgb(255 255 255 / 0.08);
+}
+@media (max-width: 760px) {
+  .lk-video-conference .lk-chat {
+    position: absolute;
+    inset: 0;
+    z-index: 40;
+    width: 100%;
+    max-width: none;
+  }
+}

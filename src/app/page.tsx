@@ -1,10 +1,10 @@
 "use client";
-import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Entete } from "@/components/Entete";
 import { BoutonInstaller } from "@/components/Installer";
 import { PastilleLangue } from "@/components/Langues";
 import { ModaleCreation } from "@/components/ModaleCreation";
+import { ModaleRejoindre } from "@/components/ModaleRejoindre";
 import { LANGUES, type SalonPublic } from "@/lib/langues";
 
 function IconePlus() {
@@ -15,7 +15,7 @@ function IconePlus() {
   );
 }
 
-function CarteSalon({ salon }: { salon: SalonPublic }) {
+function CarteSalon({ salon, onChoisir }: { salon: SalonPublic; onChoisir: () => void }) {
   const complet = salon.presents >= salon.places;
   const contenu = (
     <>
@@ -54,9 +54,13 @@ function CarteSalon({ salon }: { salon: SalonPublic }) {
       {contenu}
     </div>
   ) : (
-    <Link href={`/salon/${salon.id}`} className={`${classes} hover:-translate-y-0.5 hover:shadow-lg active:scale-[0.99]`}>
+    <button
+      type="button"
+      onClick={onChoisir}
+      className={`${classes} w-full text-left hover:-translate-y-0.5 hover:shadow-lg active:scale-[0.99]`}
+    >
       {contenu}
-    </Link>
+    </button>
   );
 }
 
@@ -65,6 +69,7 @@ export default function Accueil() {
   const [erreur, setErreur] = useState("");
   const [filtre, setFiltre] = useState<string | null>(null);
   const [creation, setCreation] = useState(false);
+  const [choisi, setChoisi] = useState<SalonPublic | null>(null);
 
   const charger = useCallback(async () => {
     const rep = await fetch("/api/salons", { cache: "no-store" }).catch(() => null);
@@ -166,7 +171,7 @@ export default function Accueil() {
           <ul className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
             {visibles.map((s) => (
               <li key={s.id}>
-                <CarteSalon salon={s} />
+                <CarteSalon salon={s} onChoisir={() => setChoisi(s)} />
               </li>
             ))}
           </ul>
@@ -181,6 +186,8 @@ export default function Accueil() {
       >
         <IconePlus /> Créer un salon
       </button>
+
+      <ModaleRejoindre salon={choisi} onFermer={() => setChoisi(null)} />
 
       {creation && (
         <ModaleCreation ouverte={creation} onFermer={() => setCreation(false)} langueParDefaut={filtre ?? undefined} />

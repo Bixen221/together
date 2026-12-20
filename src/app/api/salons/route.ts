@@ -51,8 +51,7 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   const corps = await request.json().catch(() => ({}));
-  const titre = nettoyer(corps.titre, 60);
-  const pseudo = nettoyer(corps.pseudo, 24);
+  const pseudo = nettoyer(corps.pseudo, 24) || "Invité";
   const niveau = NIVEAUX.includes(corps.niveau) ? corps.niveau : NIVEAUX[0];
   const places = Math.round(Number(corps.places));
   const langues: string[] = Array.isArray(corps.langues)
@@ -65,8 +64,10 @@ export async function POST(request: Request) {
   if (!(places >= PLACES_MIN && places <= PLACES_MAX)) {
     return NextResponse.json({ erreur: `Le nombre de places va de ${PLACES_MIN} à ${PLACES_MAX}` }, { status: 400 });
   }
-  if (titre.length < 3) return NextResponse.json({ erreur: "Le sujet doit faire au moins 3 caractères" }, { status: 400 });
-  if (pseudo.length < 2) return NextResponse.json({ erreur: "Pseudo manquant" }, { status: 400 });
+  // Le sujet est facultatif : sans sujet, on nomme le salon d'après ses langues.
+  const titre =
+    nettoyer(corps.titre, 60) ||
+    `Discussion en ${langues.map((c) => trouverLangue(c)!.nom.toLowerCase()).join(" et ")}`;
 
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? "inconnue";
   if (tropDeCreations(ip)) {
