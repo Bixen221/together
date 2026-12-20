@@ -79,8 +79,12 @@ select.champ {
     min-height: 0;
     flex: 1 1 55%;
   }
+  /* LiveKit met la discussion en position fixe sur mobile : on la remet dans le flux. */
   .lk-video-conference .lk-chat {
-    width: 100%;
+    position: static !important;
+    inset: auto !important;
+    height: auto !important;
+    width: 100% !important;
     max-width: none;
     flex: 0 0 45%;
     min-height: 0;
