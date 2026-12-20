@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Modale } from "@/components/Modale";
 import { ChampPseudo } from "@/components/ChampPseudo";
 import { pseudoFinal, usePseudo } from "@/components/usePseudo";
-import { LANGUES, LANGUES_MAX, NIVEAUX, PLACES_MAX, PLACES_MIN } from "@/lib/langues";
+import { LANGUES, NIVEAUX, PLACES_MAX, PLACES_MIN } from "@/lib/langues";
 
 export function ModaleCreation({ ouverte, onFermer, langueParDefaut }: { ouverte: boolean; onFermer: () => void; langueParDefaut?: string }) {
   const router = useRouter();
@@ -18,16 +18,6 @@ export function ModaleCreation({ ouverte, onFermer, langueParDefaut }: { ouverte
 
   // Seuls la langue et le nombre de places sont obligatoires.
   const valide = langues.length >= 1 && places >= PLACES_MIN;
-
-  function basculerLangue(code: string) {
-    setLangues((actuelles) =>
-      actuelles.includes(code)
-        ? actuelles.filter((c) => c !== code)
-        : actuelles.length >= LANGUES_MAX
-          ? [actuelles[1], code]
-          : [...actuelles, code],
-    );
-  }
 
   async function creer(e: React.FormEvent) {
     e.preventDefault();
@@ -69,50 +59,56 @@ export function ModaleCreation({ ouverte, onFermer, langueParDefaut }: { ouverte
           />
         </div>
 
-        <fieldset>
-          <legend className="text-sm font-semibold">
-            Langue du salon <span className="text-accent">*</span>{" "}
-            <span className="font-normal text-doux">(1 ou 2 maximum)</span>
-          </legend>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {LANGUES.map((l) => {
-              const choisie = langues.includes(l.code);
-              return (
-                <button
-                  type="button"
-                  key={l.code}
-                  onClick={() => basculerLangue(l.code)}
-                  aria-pressed={choisie}
-                  className={`rounded-full border px-3.5 py-2 text-sm font-medium transition ${
-                    choisie ? "border-transparent text-white" : "border-trait bg-carte hover:border-doux"
-                  }`}
-                  style={choisie ? { background: l.couleur } : undefined}
-                >
-                  {l.natif}
-                </button>
-              );
-            })}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label htmlFor="langue1" className="text-sm font-semibold">
+              Langue du salon <span className="text-accent">*</span>
+            </label>
+            <select
+              id="langue1"
+              className="champ mt-1.5"
+              value={langues[0] ?? ""}
+              onChange={(e) => setLangues([e.target.value, ...langues.slice(1).filter((c) => c !== e.target.value)].filter(Boolean))}
+            >
+              <option value="" disabled>
+                Choisir une langue
+              </option>
+              {LANGUES.map((l) => (
+                <option key={l.code} value={l.code}>
+                  {l.natif === l.nom ? l.nom : `${l.nom} · ${l.natif}`}
+                </option>
+              ))}
+            </select>
           </div>
-        </fieldset>
+          <div>
+            <label htmlFor="langue2" className="text-sm font-semibold">
+              Deuxième langue <span className="font-normal text-doux">(facultatif)</span>
+            </label>
+            <select
+              id="langue2"
+              className="champ mt-1.5 disabled:opacity-50"
+              value={langues[1] ?? ""}
+              disabled={!langues[0]}
+              onChange={(e) => setLangues(e.target.value ? [langues[0], e.target.value] : [langues[0]])}
+            >
+              <option value="">Aucune</option>
+              {LANGUES.filter((l) => l.code !== langues[0]).map((l) => (
+                <option key={l.code} value={l.code}>
+                  {l.natif === l.nom ? l.nom : `${l.nom} · ${l.natif}`}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
 
-        <fieldset>
-          <legend className="text-sm font-semibold">Niveau de maîtrise</legend>
-          <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+        <div>
+          <label htmlFor="niveau" className="text-sm font-semibold">Niveau de maîtrise</label>
+          <select id="niveau" className="champ mt-1.5" value={niveau} onChange={(e) => setNiveau(e.target.value)}>
             {NIVEAUX.map((n) => (
-              <button
-                type="button"
-                key={n}
-                onClick={() => setNiveau(n)}
-                aria-pressed={niveau === n}
-                className={`rounded-xl border px-3 py-2.5 text-sm font-medium transition ${
-                  niveau === n ? "border-encre bg-encre text-white" : "border-trait bg-carte hover:border-doux"
-                }`}
-              >
-                {n}
-              </button>
+              <option key={n}>{n}</option>
             ))}
-          </div>
-        </fieldset>
+          </select>
+        </div>
 
         <div>
           <span className="text-sm font-semibold">

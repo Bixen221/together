@@ -38,7 +38,7 @@ export function ModaleRejoindre({ salon, onFermer }: { salon: SalonPublic | null
           </div>
           <ChampPseudo id="pseudo-rejoindre" autoFocus />
           <p className="text-sm text-doux">
-            Le propriétaire du salon va recevoir votre demande. Votre navigateur demandera l&apos;accès au micro et à la caméra.
+            Le propriétaire du salon va recevoir votre demande. Vous entrerez micro allumé et caméra coupée.
           </p>
           <button className="bouton w-full py-4">Entrer dans le salon</button>
         </form>

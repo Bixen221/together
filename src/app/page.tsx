@@ -1,11 +1,11 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Entete } from "@/components/Entete";
 import { BoutonInstaller } from "@/components/Installer";
 import { PastilleLangue } from "@/components/Langues";
 import { ModaleCreation } from "@/components/ModaleCreation";
 import { ModaleRejoindre } from "@/components/ModaleRejoindre";
-import { LANGUES, type SalonPublic } from "@/lib/langues";
+import { LANGUES, trouverLangue, type SalonPublic } from "@/lib/langues";
 
 function IconePlus() {
   return (
@@ -93,6 +93,8 @@ export default function Accueil() {
 
   const visibles = (salons ?? []).filter((s) => !filtre || s.langues.includes(filtre));
   const compte = (code: string) => (salons ?? []).filter((s) => s.langues.includes(code)).length;
+  const langueFiltre = filtre ? trouverLangue(filtre) : undefined;
+  const listeRef = useRef<HTMLElement>(null);
 
   return (
     <>
@@ -108,49 +110,69 @@ export default function Accueil() {
       />
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-28 sm:px-6 sm:pb-16">
-        <section className="pb-5 pt-6 sm:pb-8 sm:pt-12">
-          <h1 className="font-titres text-3xl font-bold leading-tight sm:text-5xl lg:text-6xl">
+        <section className="pb-5 pt-5 sm:pb-8 sm:pt-10">
+          <h1 className="font-titres text-3xl font-bold leading-tight sm:text-5xl">
             Parlez une langue, <span className="text-accent">pour de vrai.</span>
           </h1>
-          <p className="mt-3 max-w-xl text-base text-doux sm:text-lg">
-            Rejoignez un salon d&apos;un simple clic et pratiquez en appel de groupe. Pas de compte : un pseudo suffit.
+          <p className="mt-2 max-w-xl text-base text-doux sm:text-lg">
+            Choisissez une langue, rejoignez un salon et pratiquez en appel de groupe. Pas de compte : un pseudo suffit.
           </p>
           <div className="mt-4 sm:hidden"><BoutonInstaller /></div>
         </section>
 
-        <div className="sticky top-[calc(57px+env(safe-area-inset-top))] z-10 -mx-4 bg-fond/95 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6">
-          <div className="sans-barre -mx-1 flex gap-2 overflow-x-auto px-1 py-1" role="toolbar" aria-label="Filtrer par langue">
-            <button
-              type="button"
-              onClick={() => setFiltre(null)}
-              aria-pressed={filtre === null}
-              className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition ${
-                filtre === null ? "bg-encre text-white" : "border border-trait bg-carte"
-              }`}
-            >
-              Toutes <span className="opacity-60">{salons?.length ?? ""}</span>
-            </button>
+        <section aria-labelledby="titre-langues">
+          <h2 id="titre-langues" className="text-sm font-semibold uppercase tracking-wide text-doux">
+            Choisissez une langue
+          </h2>
+          <ul className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4">
             {LANGUES.map((l) => {
+              const n = compte(l.code);
               const actif = filtre === l.code;
               return (
-                <button
-                  type="button"
-                  key={l.code}
-                  onClick={() => setFiltre(actif ? null : l.code)}
-                  aria-pressed={actif}
-                  className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition ${
-                    actif ? "text-white" : "border border-trait bg-carte"
-                  }`}
-                  style={actif ? { background: l.couleur } : undefined}
-                >
-                  {l.natif} {compte(l.code) > 0 && <span className="opacity-60">{compte(l.code)}</span>}
-                </button>
+                <li key={l.code}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFiltre(actif ? null : l.code);
+                      if (!actif) setTimeout(() => listeRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+                    }}
+                    aria-pressed={actif}
+                    className={`flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition sm:p-4 ${
+                      actif ? "border-transparent text-white shadow-lg" : "border-trait bg-carte hover:-translate-y-0.5 hover:shadow-md"
+                    }`}
+                    style={actif ? { background: l.couleur } : undefined}
+                  >
+                    <span
+                      className="grid size-10 shrink-0 place-items-center rounded-xl text-sm font-bold uppercase text-white sm:size-11"
+                      style={{ background: actif ? "rgb(255 255 255 / 0.2)" : l.couleur }}
+                    >
+                      {l.code}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-semibold">{l.natif}</span>
+                      <span className={`block truncate text-sm ${actif ? "text-white/80" : n > 0 ? "font-medium text-accent" : "text-doux"}`}>
+                        {salons === null ? "…" : n === 0 ? "Aucun salon" : n === 1 ? "1 salon" : `${n} salons`}
+                      </span>
+                    </span>
+                  </button>
+                </li>
               );
             })}
-          </div>
-        </div>
+          </ul>
+        </section>
 
-        <section className="mt-4" aria-live="polite">
+        <section ref={listeRef} className="mt-8 scroll-mt-20" aria-live="polite">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <h2 className="font-titres text-2xl font-bold">
+              {langueFiltre ? `Salons en ${langueFiltre.nom.toLowerCase()}` : "Tous les salons"}
+              {salons !== null && <span className="ml-2 text-base font-normal text-doux">{visibles.length}</span>}
+            </h2>
+            {filtre && (
+              <button type="button" onClick={() => setFiltre(null)} className="text-sm font-semibold text-accent">
+                Toutes les langues
+              </button>
+            )}
+          </div>
           {erreur && <p className="rounded-xl bg-carte p-4 text-accent">{erreur}</p>}
           {salons === null && !erreur && (
             <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

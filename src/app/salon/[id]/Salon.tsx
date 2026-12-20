@@ -83,12 +83,11 @@ function Interieur({ connexion, salon, cle, onQuitter }: { connexion: Connexion;
   const admis = !!permissions?.canSubscribe;
   const etaitEnAttente = useRef(connexion.statut === "attente");
 
-  // Une fois accepté, on allume le micro et la caméra, comme à une entrée directe.
+  // Une fois accepté, on allume le micro, comme à une entrée directe. La caméra reste coupée.
   useEffect(() => {
     if (admis && etaitEnAttente.current) {
       etaitEnAttente.current = false;
       localParticipant.setMicrophoneEnabled(true).catch(() => undefined);
-      localParticipant.setCameraEnabled(true).catch(() => undefined);
     }
   }, [admis, localParticipant]);
 
@@ -202,7 +201,7 @@ export function Salon() {
           token={connexion.jeton}
           connect
           audio={connexion.statut === "admis"}
-          video={connexion.statut === "admis"}
+          video={false}
           onDisconnected={surDeconnexion}
           onError={(e) => setErreur(e.message)}
         >
@@ -226,7 +225,7 @@ export function Salon() {
           <>
             <h1 className="font-titres text-2xl font-bold">Prêt à parler ?</h1>
             <p className="mt-2 text-sm text-doux">
-              Votre navigateur va demander l&apos;accès au micro et à la caméra. Vous pourrez les couper à tout moment.
+              Votre micro sera allumé et votre caméra coupée. Vous pourrez changer cela à tout moment.
             </p>
             <div className="mt-5">
               <ChampPseudo id="pseudo" />

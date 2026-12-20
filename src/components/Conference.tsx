@@ -181,11 +181,11 @@ function Discussion({ visible }: { visible: boolean }) {
   );
 }
 
-/** Sur grand écran, la discussion est ouverte dès l'arrivée à côté des vidéos. */
-function OuvrirDiscussionSurGrandEcran() {
+/** La discussion est ouverte dès l'arrivée : à droite des vidéos sur ordinateur, en dessous sur mobile. */
+function OuvrirDiscussion() {
   const { widget } = useLayoutContext();
   React.useEffect(() => {
-    if (window.matchMedia("(min-width: 1000px)").matches) widget.dispatch?.({ msg: "show_chat" });
+    widget.dispatch?.({ msg: "show_chat" });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return null;
@@ -246,7 +246,7 @@ export function Conference() {
           <BarreControles chatOuvert={etat.showChat} />
         </div>
         <Discussion visible={!!etat.showChat} />
-        <OuvrirDiscussionSurGrandEcran />
+        <OuvrirDiscussion />
       </LayoutContextProvider>
       <RoomAudioRenderer />
       <ConnectionStateToast />
