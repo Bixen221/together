@@ -3,7 +3,8 @@ import "@livekit/components-styles";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
-import { LiveKitRoom, VideoConference } from "@livekit/components-react";
+import { LiveKitRoom } from "@livekit/components-react";
+import { Conference } from "@/components/Conference";
 import { usePseudo } from "@/components/usePseudo";
 import { trouverLangue } from "@/lib/langues";
 
@@ -59,7 +60,7 @@ export function Salon() {
           onDisconnected={() => router.push(retour)}
           onError={(e) => setErreur(e.message)}
         >
-          <VideoConference />
+          <Conference />
         </LiveKitRoom>
       </div>
     );

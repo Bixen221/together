@@ -9,6 +9,7 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@livekit/components-core": "^0.12.17",
     "@livekit/components-react": "^2.9.26",
     "@livekit/components-styles": "^1.2.0",
     "livekit-client": "^2.26.3",
