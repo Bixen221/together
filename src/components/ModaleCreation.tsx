@@ -104,32 +104,16 @@ export function ModaleCreation({ ouverte, onFermer, langueParDefaut }: { ouverte
         </div>
 
         <div>
-          <span className="text-sm font-semibold">
-            Nombre de places <span className="text-accent">*</span>
-          </span>
-          <div className="mt-2 flex items-center gap-3">
-            <button
-              type="button"
-              className="grid size-12 place-items-center rounded-xl border border-trait text-2xl disabled:opacity-40"
-              onClick={() => setPlaces((p) => Math.max(PLACES_MIN, p - 1))}
-              disabled={places <= PLACES_MIN}
-              aria-label="Une place de moins"
-            >
-              −
-            </button>
-            <span className="w-24 text-center text-lg font-semibold tabular-nums" aria-live="polite">
-              {places} places
-            </span>
-            <button
-              type="button"
-              className="grid size-12 place-items-center rounded-xl border border-trait text-2xl disabled:opacity-40"
-              onClick={() => setPlaces((p) => Math.min(PLACES_MAX, p + 1))}
-              disabled={places >= PLACES_MAX}
-              aria-label="Une place de plus"
-            >
-              +
-            </button>
-          </div>
+          <label htmlFor="places" className="text-sm font-semibold">
+            Nombre de personnes <span className="text-accent">*</span>
+          </label>
+          <select id="places" className="champ mt-1.5" value={places} onChange={(e) => setPlaces(Number(e.target.value))}>
+            {Array.from({ length: PLACES_MAX - PLACES_MIN + 1 }, (_, i) => PLACES_MIN + i).map((n) => (
+              <option key={n} value={n}>
+                {n} personnes
+              </option>
+            ))}
+          </select>
         </div>
 
         <p className="rounded-xl bg-fond p-3 text-sm text-doux">
