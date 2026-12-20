@@ -8,8 +8,6 @@ import { Track } from "livekit-client";
 import { isEqualTrackRef, isTrackReference, type TrackReferenceOrPlaceholder, type WidgetState } from "@livekit/components-core";
 import {
   CarouselLayout,
-  ChatCloseIcon,
-  ChatEntry,
   ChatIcon,
   ChatToggle,
   ConnectionStateToast,
@@ -24,7 +22,6 @@ import {
   RoomAudioRenderer,
   StartMediaButton,
   TrackToggle,
-  useChat,
   useCreateLayoutContext,
   useLayoutContext,
   useLocalParticipantPermissions,
@@ -32,6 +29,7 @@ import {
   usePinnedTracks,
   useTracks,
 } from "@livekit/components-react";
+import { Discussion } from "@/components/Discussion";
 
 function useEcranEtroit(largeur: number) {
   return React.useSyncExternalStore(
@@ -103,80 +101,6 @@ function BarreControles({ chatOuvert }: { chatOuvert: boolean }) {
         {texte && "Quitter"}
       </DisconnectButton>
       <StartMediaButton label="Cliquez pour activer le son" />
-    </div>
-  );
-}
-
-function Discussion({ visible }: { visible: boolean }) {
-  const { chatMessages, send, isSending } = useChat();
-  const liste = React.useRef<HTMLUListElement>(null);
-  const champ = React.useRef<HTMLInputElement>(null);
-  const { widget } = useLayoutContext();
-  const dernierLu = React.useRef(0);
-
-  React.useEffect(() => {
-    liste.current?.scrollTo({ top: liste.current.scrollHeight });
-  }, [chatMessages]);
-
-  // Compteur de messages non lus sur le bouton « Discussion ».
-  React.useEffect(() => {
-    if (chatMessages.length === 0) return;
-    const dernier = chatMessages[chatMessages.length - 1].timestamp;
-    if (widget.state?.showChat) {
-      dernierLu.current = dernier;
-      return;
-    }
-    const nonLus = chatMessages.filter((m) => m.timestamp > dernierLu.current).length;
-    if (nonLus > 0 && widget.state?.unreadMessages !== nonLus) {
-      widget.dispatch?.({ msg: "unread_msg", count: nonLus });
-    }
-  }, [chatMessages, widget]);
-
-  async function envoyer(e: React.FormEvent) {
-    e.preventDefault();
-    const valeur = champ.current?.value.trim();
-    if (!valeur || !champ.current) return;
-    await send(valeur);
-    champ.current.value = "";
-    champ.current.focus();
-  }
-
-  return (
-    <div className="lk-chat" style={{ display: visible ? "grid" : "none" }}>
-      <div className="lk-chat-header">
-        Discussion
-        <ChatToggle className="lk-close-button" aria-label="Fermer la discussion">
-          <ChatCloseIcon />
-        </ChatToggle>
-      </div>
-      <ul className="lk-list lk-chat-messages" ref={liste}>
-        {chatMessages.map((msg, i, tous) => {
-          const memeAuteur = i >= 1 && tous[i - 1].from === msg.from;
-          const procheDansLeTemps = i >= 1 && msg.timestamp - tous[i - 1].timestamp < 60_000;
-          return (
-            <ChatEntry
-              key={msg.id ?? i}
-              entry={msg}
-              hideName={memeAuteur}
-              hideTimestamp={memeAuteur ? procheDansLeTemps : false}
-            />
-          );
-        })}
-      </ul>
-      <form className="lk-chat-form" onSubmit={envoyer}>
-        <input
-          ref={champ}
-          className="lk-form-control lk-chat-form-input"
-          type="text"
-          placeholder="Écrire un message…"
-          disabled={isSending}
-          onKeyDown={(e) => e.stopPropagation()}
-          onKeyUp={(e) => e.stopPropagation()}
-        />
-        <button type="submit" className="lk-button lk-chat-form-button" disabled={isSending}>
-          Envoyer
-        </button>
-      </form>
     </div>
   );
 }

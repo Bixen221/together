@@ -1,13 +1,16 @@
 import { NextResponse } from "next/server";
 import { DROITS_COMPLETS, estAdmis, estProprietaire, lireMeta, nettoyer, serviceSalons, STATUT } from "@/lib/livekit";
 
-/** Le propriétaire accepte ou refuse une personne en salle d'attente. */
+/**
+ * Le propriétaire accepte ou refuse une personne en salle d'attente,
+ * ou exclut un participant à tout moment.
+ */
 export async function POST(request: Request) {
   const corps = await request.json().catch(() => ({}));
   const salon = nettoyer(corps.salon, 40);
   const identite = typeof corps.identite === "string" ? corps.identite.slice(0, 64) : "";
   const decision = corps.decision;
-  if (!salon || !identite || (decision !== "accepter" && decision !== "refuser")) {
+  if (!salon || !identite || !["accepter", "refuser", "exclure"].includes(decision)) {
     return NextResponse.json({ erreur: "Requête invalide" }, { status: 400 });
   }
 
@@ -19,7 +22,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ erreur: "Seul le propriétaire du salon peut faire ça." }, { status: 403 });
   }
 
-  if (decision === "refuser") {
+  if (decision === "refuser" || decision === "exclure") {
     await service.removeParticipant(salon, identite).catch(() => undefined);
     return NextResponse.json({ ok: true });
   }

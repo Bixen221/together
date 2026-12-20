@@ -92,3 +92,8 @@ select.champ {
     border-top: 1px solid rgb(255 255 255 / 0.08);
   }
 }
+
+/* Notre discussion gère sa propre mise en page (flex) à la place de la grille LiveKit. */
+.lk-chat.discussion {
+  flex-direction: column;
+}

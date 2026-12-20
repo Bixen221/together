@@ -2,7 +2,7 @@
 import "@livekit/components-styles";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { DisconnectReason, RoomEvent } from "livekit-client";
 import {
   LiveKitRoom,
@@ -45,7 +45,7 @@ function DemandesEntree({ salon, cle }: { salon: string; cle: string }) {
 
   if (enAttente.length === 0) return null;
   return (
-    <div className="absolute inset-x-2 top-2 z-30 mx-auto max-w-md space-y-2 sm:right-4 sm:left-auto sm:top-4 sm:w-96" role="alert">
+    <div className="absolute inset-x-2 top-14 z-30 mx-auto max-w-md space-y-2 sm:left-auto sm:right-4 sm:top-4 sm:w-96" role="alert">
       {enAttente.map((p) => (
         <div key={p.identity} className="flex items-center gap-3 rounded-2xl bg-white p-3 text-encre shadow-2xl">
           <span className="grid size-10 shrink-0 place-items-center rounded-full bg-accent font-bold uppercase text-white">
@@ -76,14 +76,113 @@ function DemandesEntree({ salon, cle }: { salon: string; cle: string }) {
   );
 }
 
+/** Liste des participants, pour que le propriétaire puisse exclure un invité à tout moment. */
+function GestionParticipants({ salon, cle }: { salon: string; cle: string }) {
+  const participants = useRemoteParticipants({
+    updateOnlyOn: [
+      RoomEvent.ParticipantConnected,
+      RoomEvent.ParticipantDisconnected,
+      RoomEvent.ParticipantAttributesChanged,
+    ],
+  });
+  const admis = participants.filter((p) => p.attributes.statut !== "attente");
+  const [ouvert, setOuvert] = useState(false);
+  const [aConfirmer, setAConfirmer] = useState<string | null>(null);
+  const [enCours, setEnCours] = useState<string | null>(null);
+  const [erreur, setErreur] = useState("");
+
+  async function exclure(identite: string) {
+    setEnCours(identite);
+    setErreur("");
+    const rep = await fetch("/api/admission", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ salon, identite, decision: "exclure", cle }),
+    });
+    if (!rep.ok) setErreur((await rep.json().catch(() => ({}))).erreur ?? "Action impossible.");
+    setEnCours(null);
+    setAConfirmer(null);
+  }
+
+  return (
+    <div className="absolute left-2 top-2 z-30 sm:left-4 sm:top-4">
+      <button
+        type="button"
+        onClick={() => setOuvert((o) => !o)}
+        aria-expanded={ouvert}
+        className="flex items-center gap-2 rounded-full bg-black/60 px-3.5 py-2 text-sm font-semibold text-white backdrop-blur hover:bg-black/75"
+      >
+        <svg aria-hidden viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2">
+          <path d="M16 19v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1M9 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm13 9v-1a4 4 0 0 0-3-3.87M16 4.13a3 3 0 0 1 0 5.74" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+        Participants ({admis.length + 1})
+      </button>
+      {ouvert && (
+        <div className="mt-2 w-[min(20rem,calc(100vw-1rem))] rounded-2xl bg-white p-2 text-encre shadow-2xl">
+          <p className="px-2 py-1.5 text-xs font-semibold uppercase tracking-wide text-doux">Vous êtes le propriétaire</p>
+          {admis.length === 0 && <p className="px-2 py-3 text-sm text-doux">Personne d&apos;autre pour l&apos;instant.</p>}
+          <ul>
+            {admis.map((p) => (
+              <li key={p.identity} className="flex items-center gap-2 rounded-xl px-2 py-2 hover:bg-fond">
+                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-accent text-sm font-bold uppercase text-white">
+                  {(p.name ?? "?").slice(0, 1)}
+                </span>
+                <span className="min-w-0 flex-1 truncate text-sm font-medium">{p.name}</span>
+                {aConfirmer === p.identity ? (
+                  <>
+                    <button className="rounded-lg px-2 py-1.5 text-xs font-semibold text-doux hover:bg-trait" onClick={() => setAConfirmer(null)}>
+                      Annuler
+                    </button>
+                    <button
+                      className="rounded-lg bg-accent px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-accent-fonce disabled:opacity-50"
+                      disabled={enCours === p.identity}
+                      onClick={() => exclure(p.identity)}
+                    >
+                      Confirmer
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    className="rounded-lg border border-trait px-2.5 py-1.5 text-xs font-semibold text-accent hover:border-accent"
+                    onClick={() => setAConfirmer(p.identity)}
+                  >
+                    Exclure
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+          {erreur && <p className="px-2 py-1 text-sm text-accent">{erreur}</p>}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** Salle d'attente tant que le propriétaire n'a pas accepté, puis l'appel. */
-function Interieur({ connexion, salon, cle, onQuitter }: { connexion: Connexion; salon: string; cle: string; onQuitter: () => void }) {
+function Interieur({
+  connexion,
+  salon,
+  cle,
+  onQuitter,
+  onAdmis,
+}: {
+  connexion: Connexion;
+  salon: string;
+  cle: string;
+  onQuitter: () => void;
+  onAdmis: () => void;
+}) {
   const permissions = useLocalParticipantPermissions();
   const { localParticipant } = useLocalParticipant();
   const admis = !!permissions?.canSubscribe;
   const etaitEnAttente = useRef(connexion.statut === "attente");
 
   // Une fois accepté, on allume le micro, comme à une entrée directe. La caméra reste coupée.
+  useEffect(() => {
+    if (admis) onAdmis();
+  }, [admis, onAdmis]);
+
   useEffect(() => {
     if (admis && etaitEnAttente.current) {
       etaitEnAttente.current = false;
@@ -115,6 +214,7 @@ function Interieur({ connexion, salon, cle, onQuitter }: { connexion: Connexion;
   return (
     <div className="relative h-full">
       {connexion.proprio && <DemandesEntree salon={salon} cle={cle} />}
+      {connexion.proprio && <GestionParticipants salon={salon} cle={cle} />}
       <Conference />
     </div>
   );
@@ -126,7 +226,11 @@ export function Salon() {
   const [pseudo] = usePseudo();
   const [connexion, setConnexion] = useState<Connexion | null>(null);
   const [erreur, setErreur] = useState("");
-  const [refuse, setRefuse] = useState(false);
+  const [sortie, setSortie] = useState<null | "refuse" | "exclu">(null);
+  const aEteAdmis = useRef(false);
+  const marquerAdmis = useCallback(() => {
+    aEteAdmis.current = true;
+  }, []);
   const [envoi, setEnvoi] = useState(false);
   const [copie, setCopie] = useState(false);
 
@@ -134,7 +238,8 @@ export function Salon() {
     e?.preventDefault();
     setEnvoi(true);
     setErreur("");
-    setRefuse(false);
+    setSortie(null);
+    aEteAdmis.current = false;
     const cle = localStorage.getItem(`together:cle:${id}`) ?? "";
     const rep = await fetch("/api/token", {
       method: "POST",
@@ -148,9 +253,9 @@ export function Salon() {
   }
 
   function surDeconnexion(raison?: DisconnectReason) {
-    if (raison === DisconnectReason.PARTICIPANT_REMOVED && connexion?.statut === "attente") {
+    if (raison === DisconnectReason.PARTICIPANT_REMOVED) {
       setConnexion(null);
-      setRefuse(true);
+      setSortie(aEteAdmis.current ? "exclu" : "refuse");
       return;
     }
     router.push("/");
@@ -205,7 +310,7 @@ export function Salon() {
           onDisconnected={surDeconnexion}
           onError={(e) => setErreur(e.message)}
         >
-          <Interieur connexion={connexion} salon={id} cle={connexion.cle} onQuitter={() => router.push("/")} />
+          <Interieur connexion={connexion} salon={id} cle={connexion.cle} onQuitter={() => router.push("/")} onAdmis={marquerAdmis} />
         </LiveKitRoom>
       </div>
     );
@@ -215,10 +320,14 @@ export function Salon() {
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-10">
       <Link href="/" className="text-sm text-doux hover:text-encre">← Tous les salons</Link>
       <form onSubmit={entrer} className="mt-4 rounded-3xl border border-trait bg-carte p-5 sm:p-6">
-        {refuse ? (
+        {sortie ? (
           <>
-            <h1 className="font-titres text-2xl font-bold">Demande refusée</h1>
-            <p className="mt-2 text-doux">Le propriétaire n&apos;a pas accepté votre entrée dans ce salon. D&apos;autres salons vous attendent.</p>
+            <h1 className="font-titres text-2xl font-bold">{sortie === "exclu" ? "Vous avez quitté le salon" : "Demande refusée"}</h1>
+            <p className="mt-2 text-doux">
+              {sortie === "exclu"
+                ? "Le propriétaire vous a retiré de ce salon. D'autres salons vous attendent."
+                : "Le propriétaire n'a pas accepté votre entrée dans ce salon. D'autres salons vous attendent."}
+            </p>
             <Link href="/" className="bouton mt-5 w-full">Voir les autres salons</Link>
           </>
         ) : (

@@ -148,11 +148,9 @@ export default function Accueil() {
                     >
                       {l.code}
                     </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate font-semibold">{l.natif}</span>
-                      <span className={`block truncate text-sm ${actif ? "text-white/80" : n > 0 ? "font-medium text-accent" : "text-doux"}`}>
-                        {salons === null ? "…" : n === 0 ? "Aucun salon" : n === 1 ? "1 salon" : `${n} salons`}
-                      </span>
+                    <span className="min-w-0 flex-1 truncate font-semibold">
+                      {l.natif}
+                      {n > 0 && <span className={`ml-1.5 ${actif ? "text-white/80" : "text-accent"}`}>({n})</span>}
                     </span>
                   </button>
                 </li>
