@@ -46,7 +46,11 @@ export async function GET(request: Request) {
   const liste = salons
     .filter((s): s is SalonPublic => s !== null)
     .sort((a, b) => b.presents - a.presents || b.creeLe - a.creeLe);
-  return NextResponse.json({ salons: liste });
+  // Le CDN de Vercel garde la réponse 5 s : tous les visiteurs d'une même fenêtre partagent un seul calcul.
+  return NextResponse.json(
+    { salons: liste },
+    { headers: { "Cache-Control": "public, s-maxage=5, stale-while-revalidate=10" } },
+  );
 }
 
 export async function POST(request: Request) {

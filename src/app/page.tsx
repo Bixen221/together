@@ -82,12 +82,22 @@ export default function Accueil() {
     }
   }, []);
 
+  // Rafraîchit la liste toutes les 15 s, seulement quand l'onglet est visible,
+  // et tout de suite quand on y revient : beaucoup moins d'appels au serveur.
   useEffect(() => {
-    const premier = setTimeout(charger, 0);
-    const minuterie = setInterval(charger, 5000);
+    let minuterie: ReturnType<typeof setInterval> | undefined;
+    const demarrer = () => {
+      clearInterval(minuterie);
+      if (document.hidden) return;
+      charger();
+      minuterie = setInterval(charger, 15000);
+    };
+    const premier = setTimeout(demarrer, 0);
+    document.addEventListener("visibilitychange", demarrer);
     return () => {
       clearTimeout(premier);
       clearInterval(minuterie);
+      document.removeEventListener("visibilitychange", demarrer);
     };
   }, [charger]);
 
