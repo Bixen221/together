@@ -44,7 +44,7 @@ function useEcranEtroit(largeur: number) {
 }
 
 function BarreControles({ chatOuvert }: { chatOuvert: boolean }) {
-  const etroit = useEcranEtroit(chatOuvert ? 1000 : 760);
+  const etroit = useEcranEtroit(chatOuvert ? 1280 : 760);
   const texte = !etroit;
   const permissions = useLocalParticipantPermissions();
   const [partage, setPartage] = React.useState(false);
