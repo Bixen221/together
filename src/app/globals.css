@@ -97,3 +97,13 @@ select.champ {
 .lk-chat.discussion {
   flex-direction: column;
 }
+.lk-video-conference .lk-video-conference-inner {
+  min-width: 0;
+}
+.lk-chat.discussion {
+  flex-shrink: 0;
+}
+.lk-chat.discussion .lk-chat-header {
+  width: 100%;
+  flex-shrink: 0;
+}
