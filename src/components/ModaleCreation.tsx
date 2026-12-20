@@ -40,6 +40,7 @@ export function ModaleCreation({ ouverte, onFermer, langueParDefaut }: { ouverte
     const donnees = await rep.json().catch(() => ({}));
     if (rep.ok) {
       localStorage.setItem(`together:cle:${donnees.id}`, donnees.cle);
+      onFermer();
       router.push(`/salon/${donnees.id}`);
     } else {
       setErreur(donnees.erreur ?? "Impossible de créer le salon.");

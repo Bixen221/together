@@ -20,6 +20,11 @@ export function Modale({
     if (!d) return;
     if (ouverte && !d.open) d.showModal();
     if (!ouverte && d.open) d.close();
+    // Next.js garde la page précédente en mémoire (masquée) après une navigation :
+    // une modale restée ouverte bloquerait alors toute la page suivante.
+    return () => {
+      if (d.open) d.close();
+    };
   }, [ouverte]);
 
   return (
