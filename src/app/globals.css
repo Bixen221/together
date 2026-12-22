@@ -102,6 +102,7 @@ select.champ {
 /* Notre discussion gère sa propre mise en page (flex) à la place de la grille LiveKit. */
 .lk-chat.discussion {
   flex-direction: column;
+  align-items: stretch; /* LiveKit met "end", ce qui tasse les messages à droite */
 }
 .lk-video-conference .lk-video-conference-inner {
   min-width: 0;
