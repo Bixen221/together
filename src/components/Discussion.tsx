@@ -206,7 +206,7 @@ export function Discussion({ visible }: { visible: boolean }) {
   function allerA(id: string) {
     const el = document.getElementById(`msg-${id}`);
     el?.scrollIntoView({ behavior: "smooth", block: "center" });
-    el?.animate([{ backgroundColor: "rgb(226 85 43 / 0.35)" }, { backgroundColor: "transparent" }], { duration: 1200 });
+    el?.animate([{ backgroundColor: "rgb(111 168 230 / 0.35)" }, { backgroundColor: "transparent" }], { duration: 1200 });
   }
 
   return (
