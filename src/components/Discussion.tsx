@@ -102,7 +102,7 @@ function Message({
           className={
             contenu.type === "sticker" || grandEmoji
               ? "py-1"
-              : `rounded-2xl px-3 py-2 text-[15px] leading-snug ${moi ? "rounded-br-md bg-[#e2552b] text-white" : "rounded-bl-md bg-white/10 text-white"}`
+              : `rounded-2xl px-3 py-2 text-[15px] leading-snug ${moi ? "rounded-br-md bg-accent text-white" : "rounded-bl-md bg-white/10 text-white"}`
           }
         >
           {contenu.reponse && (
@@ -110,7 +110,7 @@ function Message({
               type="button"
               onClick={() => onAllerA(contenu.reponse!.id)}
               className={`mb-1.5 block w-full rounded-lg border-l-2 px-2 py-1 text-left text-xs ${
-                moi && contenu.type === "texte" && !grandEmoji ? "border-white/70 bg-black/15" : "border-[#e2552b] bg-white/10"
+                moi && contenu.type === "texte" && !grandEmoji ? "border-white/70 bg-black/15" : "border-accent-clair bg-white/10"
               }`}
             >
               <span className="block font-semibold">{contenu.reponse.de}</span>
@@ -274,7 +274,7 @@ export function Discussion({ visible }: { visible: boolean }) {
       {reponse && (
         <div className="flex items-center gap-2 border-t border-white/10 bg-black/30 px-3 py-2 text-xs text-white">
           <IconeRepondre />
-          <div className="min-w-0 flex-1 border-l-2 border-[#e2552b] pl-2">
+          <div className="min-w-0 flex-1 border-l-2 border-accent-clair pl-2">
             <span className="font-semibold">Réponse à {reponse.de}</span>
             <span className="block truncate opacity-70">{reponse.extrait}</span>
           </div>
@@ -321,7 +321,7 @@ export function Discussion({ visible }: { visible: boolean }) {
           type="submit"
           disabled={isSending || !texte.trim()}
           aria-label="Envoyer"
-          className="grid size-10 shrink-0 place-items-center rounded-full bg-[#e2552b] text-white transition hover:bg-[#b9401b] disabled:opacity-40"
+          className="grid size-10 shrink-0 place-items-center rounded-full bg-accent text-white transition hover:bg-accent-fonce disabled:opacity-40"
         >
           <svg aria-hidden viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.2">
             <path d="M5 12h14M13 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />

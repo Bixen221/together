@@ -1,23 +1,29 @@
 @import "tailwindcss";
 
 :root {
-  --fond: #fbf6ee;
-  --encre: #1c1a17;
-  --doux: #6b645a;
+  --fond: #ffffff;
+  --voile: #eef4fa; /* pastilles, encadrés et survols sur fond blanc */
+  --encre: #0f1f33;
+  --doux: #55657a;
   --carte: #ffffff;
-  --trait: #e7dfd2;
-  --accent: #e2552b;
-  --accent-fonce: #b9401b;
+  --trait: #d6e1ed;
+  --accent: #14539a;
+  --accent-fonce: #0e3d73;
+  --accent-clair: #6fa8e6; /* accent lisible sur le fond sombre de l'appel */
+  --erreur: #c62828;
 }
 
 @theme inline {
   --color-fond: var(--fond);
+  --color-voile: var(--voile);
   --color-encre: var(--encre);
   --color-doux: var(--doux);
   --color-carte: var(--carte);
   --color-trait: var(--trait);
   --color-accent: var(--accent);
   --color-accent-fonce: var(--accent-fonce);
+  --color-accent-clair: var(--accent-clair);
+  --color-erreur: var(--erreur);
   --font-titres: var(--font-titres);
   --font-sans: var(--font-texte);
 }
@@ -35,7 +41,7 @@ body {
 
 select.champ {
   @apply cursor-pointer appearance-none bg-no-repeat pr-10;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b645a' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2355657a' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   background-position: right 0.85rem center;
   background-size: 1.1rem;
 }

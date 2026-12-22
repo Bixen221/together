@@ -41,7 +41,7 @@ export function Modale({
             type="button"
             onClick={onFermer}
             aria-label="Fermer"
-            className="grid size-10 place-items-center rounded-full text-2xl leading-none text-doux hover:bg-fond"
+            className="grid size-10 place-items-center rounded-full text-2xl leading-none text-doux hover:bg-voile"
           >
             ×
           </button>

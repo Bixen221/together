@@ -116,14 +116,14 @@ export function ModaleCreation({ ouverte, onFermer, langueParDefaut }: { ouverte
           </select>
         </div>
 
-        <p className="rounded-xl bg-fond p-3 text-sm text-doux">
+        <p className="rounded-xl bg-voile p-3 text-sm text-doux">
           Vous serez le propriétaire du salon : chaque personne qui veut entrer attend votre accord.
         </p>
 
         <button className="bouton w-full" disabled={!valide || envoi}>
           {envoi ? "Création…" : langues.length === 0 ? "Choisissez une langue" : "Créer et entrer"}
         </button>
-        {erreur && <p className="text-sm text-accent">{erreur}</p>}
+        {erreur && <p className="text-sm text-erreur">{erreur}</p>}
       </form>
     </Modale>
   );

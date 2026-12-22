@@ -1,6 +1,6 @@
 // Service worker de Together : rend le site installable et affiche une page hors ligne.
 // Les appels et l'API ne sont jamais mis en cache : ils doivent toujours être en direct.
-const CACHE = "together-v1";
+const CACHE = "together-v2";
 const HORS_LIGNE = "/hors-ligne.html";
 
 self.addEventListener("install", (event) => {

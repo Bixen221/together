@@ -56,7 +56,7 @@ function DemandesEntree({ salon, cle }: { salon: string; cle: string }) {
             veut entrer
           </p>
           <button
-            className="rounded-xl px-3 py-2 text-sm font-semibold text-doux hover:bg-fond disabled:opacity-50"
+            className="rounded-xl px-3 py-2 text-sm font-semibold text-doux hover:bg-voile disabled:opacity-50"
             disabled={enCours === p.identity}
             onClick={() => decider(p.identity, "refuser")}
           >
@@ -71,7 +71,7 @@ function DemandesEntree({ salon, cle }: { salon: string; cle: string }) {
           </button>
         </div>
       ))}
-      {erreur && <p className="rounded-xl bg-white p-2 text-center text-sm text-accent shadow">{erreur}</p>}
+      {erreur && <p className="rounded-xl bg-white p-2 text-center text-sm text-erreur shadow">{erreur}</p>}
     </div>
   );
 }
@@ -123,7 +123,7 @@ function GestionParticipants({ salon, cle }: { salon: string; cle: string }) {
           {admis.length === 0 && <p className="px-2 py-3 text-sm text-doux">Personne d&apos;autre pour l&apos;instant.</p>}
           <ul>
             {admis.map((p) => (
-              <li key={p.identity} className="flex items-center gap-2 rounded-xl px-2 py-2 hover:bg-fond">
+              <li key={p.identity} className="flex items-center gap-2 rounded-xl px-2 py-2 hover:bg-voile">
                 <span className="grid size-8 shrink-0 place-items-center rounded-full bg-accent text-sm font-bold uppercase text-white">
                   {(p.name ?? "?").slice(0, 1)}
                 </span>
@@ -134,7 +134,7 @@ function GestionParticipants({ salon, cle }: { salon: string; cle: string }) {
                       Annuler
                     </button>
                     <button
-                      className="rounded-lg bg-accent px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-accent-fonce disabled:opacity-50"
+                      className="rounded-lg bg-erreur px-2.5 py-1.5 text-xs font-semibold text-white hover:brightness-90 disabled:opacity-50"
                       disabled={enCours === p.identity}
                       onClick={() => exclure(p.identity)}
                     >
@@ -143,7 +143,7 @@ function GestionParticipants({ salon, cle }: { salon: string; cle: string }) {
                   </>
                 ) : (
                   <button
-                    className="rounded-lg border border-trait px-2.5 py-1.5 text-xs font-semibold text-accent hover:border-accent"
+                    className="rounded-lg border border-trait px-2.5 py-1.5 text-xs font-semibold text-erreur hover:border-erreur"
                     onClick={() => setAConfirmer(p.identity)}
                   >
                     Exclure
@@ -152,7 +152,7 @@ function GestionParticipants({ salon, cle }: { salon: string; cle: string }) {
               </li>
             ))}
           </ul>
-          {erreur && <p className="px-2 py-1 text-sm text-accent">{erreur}</p>}
+          {erreur && <p className="px-2 py-1 text-sm text-erreur">{erreur}</p>}
         </div>
       )}
     </div>
@@ -196,7 +196,7 @@ function Interieur({
         <div className="max-w-sm">
           <div className="mx-auto mb-6 flex justify-center gap-2" aria-hidden>
             {[0, 1, 2].map((i) => (
-              <span key={i} className="size-3 animate-bounce rounded-full bg-accent" style={{ animationDelay: `${i * 0.15}s` }} />
+              <span key={i} className="size-3 animate-bounce rounded-full bg-accent-clair" style={{ animationDelay: `${i * 0.15}s` }} />
             ))}
           </div>
           <h2 className="font-titres text-2xl font-bold">Demande envoyée</h2>
@@ -342,7 +342,7 @@ export function Salon() {
             <button className="bouton mt-5 w-full py-4" disabled={envoi}>
               {envoi ? "Connexion…" : "Entrer dans le salon"}
             </button>
-            {erreur && <p className="mt-3 text-sm text-accent">{erreur}</p>}
+            {erreur && <p className="mt-3 text-sm text-erreur">{erreur}</p>}
           </>
         )}
       </form>
