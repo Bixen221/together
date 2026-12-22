@@ -23,7 +23,7 @@ function CarteSalon({ salon, onChoisir }: { salon: SalonPublic; onChoisir: () =>
         {salon.langues.map((c) => (
           <PastilleLangue key={c} code={c} />
         ))}
-        <span className="rounded-full bg-fond px-2.5 py-0.5 text-xs font-medium text-doux">{salon.niveau}</span>
+        <span className="rounded-full bg-voile px-2.5 py-0.5 text-xs font-medium text-doux">{salon.niveau}</span>
       </div>
       <h3 className="mt-3 line-clamp-2 text-lg font-semibold leading-snug">{salon.titre}</h3>
       <p className="mt-1 text-sm text-doux">Animé par {salon.creePar}</p>
@@ -40,7 +40,7 @@ function CarteSalon({ salon, onChoisir }: { salon: SalonPublic; onChoisir: () =>
         </div>
         <span
           className={`rounded-full px-3 py-1 text-sm font-semibold ${
-            complet ? "bg-fond text-doux" : "bg-accent text-white group-hover:bg-accent-fonce"
+            complet ? "bg-voile text-doux" : "bg-accent text-white group-hover:bg-accent-fonce"
           }`}
         >
           {complet ? "Complet" : "Rejoindre"}
@@ -181,7 +181,7 @@ export default function Accueil() {
               </button>
             )}
           </div>
-          {erreur && <p className="rounded-xl bg-carte p-4 text-accent">{erreur}</p>}
+          {erreur && <p className="rounded-xl bg-carte p-4 text-erreur">{erreur}</p>}
           {salons === null && !erreur && (
             <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {[0, 1, 2].map((i) => (

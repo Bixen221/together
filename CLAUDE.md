@@ -24,6 +24,10 @@ Plateforme d'appels de groupe (audio + vidéo, 2 à 10 personnes) pour pratiquer
 ## Économie des quotas gratuits
 - L'accueil rafraîchit `/api/salons` toutes les 10 s, seulement onglet visible. La réponse est cachée 5 s par le CDN (`s-maxage=5`, sans stale-while-revalidate : un nouveau salon apparaît en 15 s au pire). Ne pas réduire ces valeurs sans raison : offre Hobby de Vercel = 1 M d'appels de fonction par mois.
 
+## Couleurs
+- Fond blanc, couleur principale `#14539A` (choix de Babacar). Les couleurs sont des variables dans `src/app/globals.css` : ne pas en écrire en dur dans les composants.
+- `accent-clair` remplace `accent` pour les petits éléments sur le fond sombre de l'appel. `erreur` (rouge) sert aux erreurs et à l'exclusion.
+
 ## Pièges connus
 - Avec `cacheComponents`, une page client qui utilise `useParams` doit être enveloppée dans `<Suspense>` (voir `src/app/salon/[id]/page.tsx`). `export const dynamic` est interdit dans les routes.
 - Next 16 garde la page quittée montée (masquée) : une `<dialog>` restée ouverte bloque les clics de la page suivante. `Modale` se ferme au démontage, garder ce comportement.

@@ -24,7 +24,7 @@ export function ModaleRejoindre({ salon, onFermer }: { salon: SalonPublic | null
     <Modale ouverte={salon !== null} onFermer={onFermer} titre="Rejoindre le salon">
       {salon && (
         <form onSubmit={entrer} className="space-y-5">
-          <div className="rounded-2xl bg-fond p-4">
+          <div className="rounded-2xl bg-voile p-4">
             <div className="flex flex-wrap gap-1.5">
               {salon.langues.map((c) => (
                 <PastilleLangue key={c} code={c} />
