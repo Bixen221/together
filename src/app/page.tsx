@@ -147,17 +147,11 @@ export default function Accueil() {
                       if (!actif) setTimeout(() => listeRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
                     }}
                     aria-pressed={actif}
-                    className={`flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition sm:p-4 ${
+                    className={`flex w-full items-center rounded-2xl border px-4 py-3.5 text-left transition sm:py-4 ${
                       actif ? "border-transparent text-white shadow-lg" : "border-trait bg-carte hover:-translate-y-0.5 hover:shadow-md"
                     }`}
                     style={actif ? { background: l.couleur } : undefined}
                   >
-                    <span
-                      className="grid size-10 shrink-0 place-items-center rounded-xl text-sm font-bold uppercase text-white sm:size-11"
-                      style={{ background: actif ? "rgb(255 255 255 / 0.2)" : l.couleur }}
-                    >
-                      {l.code}
-                    </span>
                     <span className="min-w-0 flex-1 truncate font-semibold">
                       {l.natif}
                       {n > 0 && <span className={`ml-1.5 ${actif ? "text-white/80" : "text-accent"}`}>({n})</span>}
