@@ -1,8 +1,8 @@
 "use client";
 /**
  * Discussion du salon : messages et réponses à un message.
- * On écrit avec le clavier de l'appareil, qui a déjà ses émojis. On répond en glissant un message vers la droite,
- * ou avec la flèche affichée à côté.
+ * On écrit avec le clavier de l'appareil, qui a déjà ses émojis. Pour répondre : toucher un message ou
+ * le glisser vers la droite sur écran tactile, cliquer sur la flèche sur ordinateur.
  * Chaque message voyage dans le chat LiveKit sous forme de JSON (voir `encoder` / `decoder`).
  */
 import * as React from "react";
@@ -83,7 +83,6 @@ function useGlisser(onGlisse: () => void) {
         if (decalage < GLISSE_SEUIL && suivant >= GLISSE_SEUIL) navigator.vibrate?.(10);
         setDecalage(suivant);
       },
-      // iOS n'ouvre le clavier que si le champ reçoit le focus pendant l'événement du doigt : pas de délai ici.
       onTouchEnd(e: React.TouchEvent) {
         const d = depart.current;
         const atteint = !!d?.actif && e.changedTouches[0].clientX - d.x >= GLISSE_SEUIL;
@@ -100,18 +99,27 @@ function Message({
   contenu,
   suite,
   onRepondre,
+  onGlisse,
   onAllerA,
 }: {
   msg: ReceivedChatMessage;
   contenu: Contenu;
   suite: boolean;
   onRepondre: () => void;
+  onGlisse: () => void;
   onAllerA: (id: string) => void;
 }) {
   const moi = !!msg.from?.isLocal;
   const nom = msg.from?.name || "Invité";
   const grandEmoji = estEmojiSeul(contenu.texte);
-  const { decalage, gestes } = useGlisser(onRepondre);
+  const { decalage, gestes } = useGlisser(onGlisse);
+
+  // Sur écran tactile, toucher la bulle suffit pour répondre. À la souris, le clic reste libre pour sélectionner du texte.
+  function toucher(e: React.MouseEvent) {
+    if ((e.target as Element).closest("button")) return; // la citation mène au message d'origine
+    if (!window.matchMedia("(pointer: coarse)").matches || !(getSelection()?.isCollapsed ?? true)) return;
+    onRepondre();
+  }
   return (
     <li
       id={`msg-${msg.id}`}
@@ -137,6 +145,7 @@ function Message({
         style={decalage ? { transform: `translateX(${decalage}px)` } : undefined}
       >
         <div
+          onClick={toucher}
           className={
             grandEmoji
               ? "py-1"
@@ -223,6 +232,20 @@ export function Discussion({ visible }: { visible: boolean }) {
     champ.current?.focus();
   }
 
+  /**
+   * Safari sur iPhone n'ouvre le clavier que pour un focus donné pendant un vrai toucher (`click`), pas à la fin
+   * d'un glissement. Si le clavier n'est pas venu, on retire le focus : toucher le champ l'ouvrira normalement.
+   */
+  function repondreParGlissement(msg: ReceivedChatMessage, contenu: Contenu) {
+    const dejaActif = document.activeElement === champ.current;
+    const hauteur = window.visualViewport?.height;
+    repondreA(msg, contenu);
+    if (dejaActif || !hauteur) return;
+    setTimeout(() => {
+      if ((window.visualViewport?.height ?? 0) > hauteur - 100) champ.current?.blur();
+    }, 800);
+  }
+
   function allerA(id: string) {
     const el = document.getElementById(`msg-${id}`);
     el?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -254,6 +277,7 @@ export function Discussion({ visible }: { visible: boolean }) {
               contenu={contenu}
               suite={suite}
               onRepondre={() => repondreA(msg, contenu)}
+              onGlisse={() => repondreParGlissement(msg, contenu)}
               onAllerA={allerA}
             />
           );
