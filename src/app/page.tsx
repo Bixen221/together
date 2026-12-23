@@ -1,7 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Entete } from "@/components/Entete";
-import { BoutonInstaller } from "@/components/Installer";
 import { PastilleLangue } from "@/components/Langues";
 import { ModaleCreation } from "@/components/ModaleCreation";
 import { ModaleRejoindre } from "@/components/ModaleRejoindre";
@@ -110,12 +109,9 @@ export default function Accueil() {
     <>
       <Entete
         droite={
-          <>
-            <span className="hidden sm:block"><BoutonInstaller /></span>
-            <button type="button" onClick={() => setCreation(true)} className="bouton hidden py-2 sm:inline-flex">
-              <IconePlus /> Créer un salon
-            </button>
-          </>
+          <button type="button" onClick={() => setCreation(true)} className="bouton hidden py-2 sm:inline-flex">
+            <IconePlus /> Créer un salon
+          </button>
         }
       />
 
@@ -127,7 +123,6 @@ export default function Accueil() {
           <p className="mt-2 max-w-xl text-base text-doux sm:text-lg">
             Choisissez une langue, rejoignez un salon et pratiquez en appel de groupe. Pas de compte : un pseudo suffit.
           </p>
-          <div className="mt-4 sm:hidden"><BoutonInstaller /></div>
         </section>
 
         <section aria-labelledby="titre-langues">
