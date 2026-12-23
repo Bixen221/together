@@ -9,7 +9,7 @@ import type { SalonPublic } from "@/lib/langues";
 /** Pop-up d'entrée dans un salon : on choisit son pseudo, puis on entre directement. */
 export function ModaleRejoindre({ salon, onFermer }: { salon: SalonPublic | null; onFermer: () => void }) {
   const router = useRouter();
-  const [pseudo] = usePseudo();
+  const [pseudo, setPseudo] = usePseudo();
 
   function entrer(e: React.FormEvent) {
     e.preventDefault();
@@ -36,7 +36,7 @@ export function ModaleRejoindre({ salon, onFermer }: { salon: SalonPublic | null
               Animé par {salon.creePar} · {salon.presents}/{salon.places} participants
             </p>
           </div>
-          <ChampPseudo id="pseudo-rejoindre" autoFocus />
+          <ChampPseudo id="pseudo-rejoindre" valeur={pseudo ?? ""} onChange={setPseudo} autoFocus />
           <p className="text-sm text-doux">
             Le propriétaire du salon va recevoir votre demande. Vous entrerez micro allumé et caméra coupée.
           </p>

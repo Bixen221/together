@@ -27,12 +27,10 @@ export function usePseudo() {
   return [pseudo, changer] as const;
 }
 
-/** Pseudo à utiliser : celui saisi, sinon un pseudo d'invité généré une fois et gardé. */
+/** Pseudo à utiliser : celui saisi, sinon un pseudo d'invité. Il est gardé pour la page du salon, qui le relit. */
 export function pseudoFinal(saisi: string | null) {
-  const propre = (saisi ?? "").trim();
-  if (propre) return propre;
-  const invite = `Invité ${Math.floor(1000 + Math.random() * 9000)}`;
-  localStorage.setItem(CLE, invite);
+  const final = (saisi ?? "").trim() || `Invité ${Math.floor(1000 + Math.random() * 9000)}`;
+  localStorage.setItem(CLE, final);
   abonnes.forEach((a) => a());
-  return invite;
+  return final;
 }
