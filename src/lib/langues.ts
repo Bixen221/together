@@ -5,14 +5,9 @@ export const LANGUES: Langue[] = [
   { code: "en", nom: "Anglais", natif: "English", couleur: "#d93f3f" },
   { code: "es", nom: "Espagnol", natif: "Español", couleur: "#e8a317" },
   { code: "de", nom: "Allemand", natif: "Deutsch", couleur: "#3a3a3a" },
-  { code: "pt", nom: "Portugais", natif: "Português", couleur: "#1e8a4c" },
   { code: "it", nom: "Italien", natif: "Italiano", couleur: "#0f9d8a" },
   { code: "ar", nom: "Arabe", natif: "العربية", couleur: "#7a4fd1" },
   { code: "wo", nom: "Wolof", natif: "Wolof", couleur: "#c2571a" },
-  { code: "zh", nom: "Chinois", natif: "中文", couleur: "#b3261e" },
-  { code: "ja", nom: "Japonais", natif: "日本語", couleur: "#d14f8c" },
-  { code: "ru", nom: "Russe", natif: "Русский", couleur: "#3c6e9f" },
-  { code: "tr", nom: "Turc", natif: "Türkçe", couleur: "#8f2d56" },
 ];
 
 export const NIVEAUX = ["Tous niveaux", "Débutant", "Intermédiaire", "Avancé", "Natif"] as const;
