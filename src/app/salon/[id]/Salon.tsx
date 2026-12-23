@@ -270,7 +270,7 @@ const MESSAGES_SORTIE = {
 export function Salon() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const [pseudo] = usePseudo();
+  const [pseudo, setPseudo] = usePseudo();
   const [connexion, setConnexion] = useState<Connexion | null>(null);
   const [erreur, setErreur] = useState("");
   const [sortie, setSortie] = useState<null | "refuse" | "exclu" | "ferme">(null);
@@ -401,7 +401,7 @@ export function Salon() {
               Votre micro sera allumé et votre caméra coupée. Vous pourrez changer cela à tout moment.
             </p>
             <div className="mt-5">
-              <ChampPseudo id="pseudo" />
+              <ChampPseudo id="pseudo" valeur={pseudo ?? ""} onChange={setPseudo} />
             </div>
             <button className="bouton mt-5 w-full py-4" disabled={envoi}>
               {envoi ? "Connexion…" : "Entrer dans le salon"}

@@ -3,16 +3,18 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Modale } from "@/components/Modale";
 import { ChampPseudo } from "@/components/ChampPseudo";
-import { pseudoFinal, usePseudo } from "@/components/usePseudo";
-import { LANGUES, LANGUES_MAX, NIVEAUX, PLACES_MAX, PLACES_MIN } from "@/lib/langues";
+import { ListeLangues } from "@/components/ListeLangues";
+import { pseudoFinal } from "@/components/usePseudo";
+import { NIVEAUX, PLACES_MAX, PLACES_MIN } from "@/lib/langues";
 
 export function ModaleCreation({ ouverte, onFermer, langueParDefaut }: { ouverte: boolean; onFermer: () => void; langueParDefaut?: string }) {
   const router = useRouter();
-  const [pseudo] = usePseudo();
+  // Toujours vide à l'ouverture, même si un pseudo a déjà servi dans ce navigateur.
+  const [pseudo, setPseudo] = useState("");
   const [titre, setTitre] = useState("");
   const [langues, setLangues] = useState<string[]>(langueParDefaut ? [langueParDefaut] : []);
   const [niveau, setNiveau] = useState<string>(NIVEAUX[0]);
-  const [places, setPlaces] = useState(6);
+  const [places, setPlaces] = useState(PLACES_MIN);
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState("");
 
@@ -43,7 +45,7 @@ export function ModaleCreation({ ouverte, onFermer, langueParDefaut }: { ouverte
   return (
     <Modale ouverte={ouverte} onFermer={onFermer} titre="Créer un salon">
       <form onSubmit={creer} className="space-y-5">
-        <ChampPseudo id="pseudo-creation" />
+        <ChampPseudo id="pseudo-creation" valeur={pseudo} onChange={setPseudo} />
 
         <div>
           <label htmlFor="titre" className="text-sm font-semibold">
@@ -59,40 +61,7 @@ export function ModaleCreation({ ouverte, onFermer, langueParDefaut }: { ouverte
           />
         </div>
 
-        <fieldset>
-          <legend className="text-sm font-semibold">
-            Langue du salon <span className="text-accent">*</span>{" "}
-            <span className="font-normal text-doux">(cochez 1 ou 2 langues)</span>
-          </legend>
-          <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {LANGUES.map((l) => {
-              const cochee = langues.includes(l.code);
-              const bloquee = !cochee && langues.length >= LANGUES_MAX;
-              return (
-                <label
-                  key={l.code}
-                  className={`flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-sm transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent/30 ${
-                    cochee
-                      ? "cursor-pointer border-accent bg-accent/5 font-semibold"
-                      : bloquee
-                        ? "cursor-not-allowed border-trait bg-carte opacity-40"
-                        : "cursor-pointer border-trait bg-carte hover:border-doux"
-                  }`}
-                >
-                  <input
-                    type="checkbox"
-                    value={l.code}
-                    checked={cochee}
-                    disabled={bloquee}
-                    onChange={() => setLangues(cochee ? langues.filter((c) => c !== l.code) : [...langues, l.code])}
-                    className="size-4 shrink-0 accent-[var(--accent)]"
-                  />
-                  <span className="truncate">{l.natif}</span>
-                </label>
-              );
-            })}
-          </div>
-        </fieldset>
+        <ListeLangues choisies={langues} onChange={setLangues} />
 
         <div>
           <label htmlFor="niveau" className="text-sm font-semibold">Niveau de maîtrise</label>
