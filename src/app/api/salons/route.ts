@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { randomBytes } from "node:crypto";
-import { estAdmis, estEnAttente, hacher, lireMeta, nettoyer, serviceSalons } from "@/lib/livekit";
-import { LANGUES_MAX, NIVEAUX, PLACES_MAX, PLACES_MIN, trouverLangue, type SalonPublic } from "@/lib/langues";
+import { estAdmis, estEnAttente, estProprio, hacher, lireMeta, nettoyer, serviceSalons } from "@/lib/livekit";
+import { DELAI_RETOUR_S, LANGUES_MAX, NIVEAUX, PLACES_MAX, PLACES_MIN, trouverLangue, type SalonPublic } from "@/lib/langues";
 
 // Anti-abus simple : au plus 5 salons créés par adresse IP et par tranche de 10 minutes.
 // La mémoire est propre à chaque instance serveur : c'est un frein, pas une garantie.
@@ -28,7 +28,10 @@ export async function GET(request: Request) {
       const meta = lireMeta(room.metadata);
       if (!meta) return null;
       if (filtre && !meta.langues.includes(filtre)) return null;
-      const participants = room.numParticipants > 0 ? await service.listParticipants(room.name) : [];
+      // room.numParticipants a quelques secondes de retard : un salon tout neuf serait masqué à tort.
+      const participants = await service.listParticipants(room.name).catch(() => []);
+      // Sans son propriétaire, un salon n'est pas encore ouvert ou va fermer : on ne le montre pas.
+      if (!participants.some(estProprio)) return null;
       return {
         id: room.name,
         titre: meta.titre,
@@ -82,9 +85,9 @@ export async function POST(request: Request) {
   const cle = randomBytes(24).toString("hex");
   await serviceSalons().createRoom({
     name: id,
-    // Un salon jamais rejoint disparaît après 5 minutes, un salon vidé après 2 minutes.
+    // Un salon jamais rejoint disparaît après 5 minutes, un salon vidé après DELAI_RETOUR_S.
     emptyTimeout: 5 * 60,
-    departureTimeout: 2 * 60,
+    departureTimeout: DELAI_RETOUR_S,
     // Quelques places en plus pour les personnes en salle d'attente.
     maxParticipants: places + 5,
     metadata: JSON.stringify({ titre, langues, niveau, places, creePar: pseudo, hashCle: hacher(cle) }),

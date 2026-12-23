@@ -7,7 +7,6 @@ import {
   DROITS_COMPLETS,
   estAdmis,
   estProprietaire,
-  estProprio,
   lireMeta,
   nettoyer,
   serviceSalons,
@@ -31,14 +30,14 @@ export async function POST(request: Request) {
 
   const participants = room.numParticipants > 0 ? await service.listParticipants(salon) : [];
   const proprio = estProprietaire(meta, corps.cle);
-  if (participants.filter(estAdmis).length >= meta.places) {
+  // Le propriétaire n'est jamais bloqué : après une coupure, son ancienne connexion peut encore compter.
+  if (!proprio && participants.filter(estAdmis).length >= meta.places) {
     return NextResponse.json({ erreur: "Ce salon est complet." }, { status: 409 });
   }
 
-  // Le propriétaire entre directement. Les autres attendent son accord,
-  // sauf s'il n'est pas là : on ne bloque pas un salon dont le créateur est parti.
-  const proprioPresent = participants.some(estProprio);
-  const admis = proprio || !proprioPresent;
+  // Le propriétaire entre directement. Les autres attendent son accord, même s'il est absent :
+  // il est alors en train d'arriver ou de revenir, sinon le salon ferme.
+  const admis = proprio;
 
   const { url, apiKey, apiSecret } = configLiveKit();
   const jeton = new AccessToken(apiKey, apiSecret, {

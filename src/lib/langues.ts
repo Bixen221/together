@@ -16,6 +16,9 @@ export const PLACES_MIN = 2;
 export const PLACES_MAX = 10;
 export const LANGUES_MAX = 2;
 
+/** Temps laissé au propriétaire pour revenir (page rechargée, coupure réseau) avant la fermeture du salon. */
+export const DELAI_RETOUR_S = 30;
+
 export function trouverLangue(code: string) {
   return LANGUES.find((l) => l.code === code);
 }

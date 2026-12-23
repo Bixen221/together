@@ -3,9 +3,10 @@ import "@livekit/components-styles";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { DisconnectReason, RoomEvent } from "livekit-client";
+import { ConnectionState, DisconnectReason, RoomEvent } from "livekit-client";
 import {
   LiveKitRoom,
+  useConnectionState,
   useLocalParticipant,
   useLocalParticipantPermissions,
   useRemoteParticipants,
@@ -14,6 +15,7 @@ import { Conference } from "@/components/Conference";
 import { PastilleLangue } from "@/components/Langues";
 import { ChampPseudo } from "@/components/ChampPseudo";
 import { pseudoFinal, usePseudo } from "@/components/usePseudo";
+import { DELAI_RETOUR_S } from "@/lib/langues";
 
 type InfosSalon = { titre: string; langues: string[]; niveau: string; places: number; creePar: string };
 type Connexion = { cle: string; jeton: string; url: string; statut: "admis" | "attente"; proprio: boolean; salon: InfosSalon };
@@ -159,18 +161,55 @@ function GestionParticipants({ salon, cle }: { salon: string; cle: string }) {
   );
 }
 
+/**
+ * Chez les invités : si le propriétaire disparaît sans cliquer sur « Quitter » (page fermée, coupure),
+ * on lui laisse DELAI_RETOUR_S pour revenir, puis on demande au serveur de fermer le salon.
+ */
+function SurveillanceProprio({ salon }: { salon: string }) {
+  const connecte = useConnectionState() === ConnectionState.Connected;
+  const participants = useRemoteParticipants({
+    updateOnlyOn: [
+      RoomEvent.ParticipantConnected,
+      RoomEvent.ParticipantDisconnected,
+      RoomEvent.ParticipantAttributesChanged,
+    ],
+  });
+  const absent = connecte && !participants.some((p) => p.attributes.role === "proprio");
+
+  useEffect(() => {
+    if (!absent) return;
+    const minuterie = setInterval(() => {
+      fetch("/api/fermeture", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ salon }),
+      }).catch(() => undefined);
+    }, DELAI_RETOUR_S * 1000);
+    return () => clearInterval(minuterie);
+  }, [absent, salon]);
+
+  if (!absent) return null;
+  return (
+    <p role="status" className="absolute inset-x-2 top-2 z-30 mx-auto max-w-md rounded-2xl bg-white p-3 text-center text-sm text-encre shadow-2xl">
+      Le propriétaire n&apos;est pas là. Sans lui, le salon ferme dans {DELAI_RETOUR_S} secondes.
+    </p>
+  );
+}
+
 /** Salle d'attente tant que le propriétaire n'a pas accepté, puis l'appel. */
 function Interieur({
   connexion,
   salon,
   cle,
   onQuitter,
+  onFermer,
   onAdmis,
 }: {
   connexion: Connexion;
   salon: string;
   cle: string;
   onQuitter: () => void;
+  onFermer: () => void;
   onAdmis: () => void;
 }) {
   const permissions = useLocalParticipantPermissions();
@@ -192,7 +231,8 @@ function Interieur({
 
   if (!admis) {
     return (
-      <div className="grid h-full place-items-center bg-[#111] p-6 text-center text-white">
+      <div className="relative grid h-full place-items-center bg-[#111] p-6 text-center text-white">
+        <SurveillanceProprio salon={salon} />
         <div className="max-w-sm">
           <div className="mx-auto mb-6 flex justify-center gap-2" aria-hidden>
             {[0, 1, 2].map((i) => (
@@ -215,10 +255,17 @@ function Interieur({
     <div className="relative h-full">
       {connexion.proprio && <DemandesEntree salon={salon} cle={cle} />}
       {connexion.proprio && <GestionParticipants salon={salon} cle={cle} />}
-      <Conference />
+      {!connexion.proprio && <SurveillanceProprio salon={salon} />}
+      <Conference onQuitter={connexion.proprio ? onFermer : undefined} />
     </div>
   );
 }
+
+const MESSAGES_SORTIE = {
+  refuse: { titre: "Demande refusée", texte: "Le propriétaire n'a pas accepté votre entrée dans ce salon." },
+  exclu: { titre: "Vous avez quitté le salon", texte: "Le propriétaire vous a retiré de ce salon." },
+  ferme: { titre: "Salon fermé", texte: "Le propriétaire est parti, le salon est donc fermé." },
+};
 
 export function Salon() {
   const { id } = useParams<{ id: string }>();
@@ -226,7 +273,7 @@ export function Salon() {
   const [pseudo] = usePseudo();
   const [connexion, setConnexion] = useState<Connexion | null>(null);
   const [erreur, setErreur] = useState("");
-  const [sortie, setSortie] = useState<null | "refuse" | "exclu">(null);
+  const [sortie, setSortie] = useState<null | "refuse" | "exclu" | "ferme">(null);
   const aEteAdmis = useRef(false);
   const marquerAdmis = useCallback(() => {
     aEteAdmis.current = true;
@@ -247,15 +294,34 @@ export function Salon() {
       body: JSON.stringify({ salon: id, pseudo: pseudoFinal(pseudo), cle: cle || undefined }),
     });
     const donnees = await rep.json().catch(() => ({}));
-    if (rep.ok) setConnexion({ ...donnees, cle });
-    else setErreur(donnees.erreur ?? "Impossible de rejoindre ce salon.");
+    if (rep.ok) {
+      setConnexion({ ...donnees, cle });
+      // Si le propriétaire recharge la page, il revient tout de suite, avant la fermeture du salon.
+      if (donnees.proprio) sessionStorage.setItem(`together:auto:${id}`, "1");
+    } else setErreur(donnees.erreur ?? "Impossible de rejoindre ce salon.");
     setEnvoi(false);
+  }
+
+  /** Le propriétaire clique sur « Quitter » : le salon ferme pour tout le monde. */
+  function fermerSalon() {
+    sessionStorage.removeItem(`together:auto:${id}`);
+    fetch("/api/fermeture", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ salon: id, cle: connexion?.cle }),
+      keepalive: true, // la demande part même si l'onglet se ferme juste après
+    }).catch(() => undefined);
   }
 
   function surDeconnexion(raison?: DisconnectReason) {
     if (raison === DisconnectReason.PARTICIPANT_REMOVED) {
       setConnexion(null);
       setSortie(aEteAdmis.current ? "exclu" : "refuse");
+      return;
+    }
+    if (raison === DisconnectReason.ROOM_DELETED && !connexion?.proprio) {
+      setConnexion(null);
+      setSortie("ferme");
       return;
     }
     router.push("/");
@@ -310,7 +376,7 @@ export function Salon() {
           onDisconnected={surDeconnexion}
           onError={(e) => setErreur(e.message)}
         >
-          <Interieur connexion={connexion} salon={id} cle={connexion.cle} onQuitter={() => router.push("/")} onAdmis={marquerAdmis} />
+          <Interieur connexion={connexion} salon={id} cle={connexion.cle} onQuitter={() => router.push("/")} onFermer={fermerSalon} onAdmis={marquerAdmis} />
         </LiveKitRoom>
       </div>
     );
@@ -322,11 +388,9 @@ export function Salon() {
       <form onSubmit={entrer} className="mt-4 rounded-3xl border border-trait bg-carte p-5 sm:p-6">
         {sortie ? (
           <>
-            <h1 className="font-titres text-2xl font-bold">{sortie === "exclu" ? "Vous avez quitté le salon" : "Demande refusée"}</h1>
+            <h1 className="font-titres text-2xl font-bold">{MESSAGES_SORTIE[sortie].titre}</h1>
             <p className="mt-2 text-doux">
-              {sortie === "exclu"
-                ? "Le propriétaire vous a retiré de ce salon. D'autres salons vous attendent."
-                : "Le propriétaire n'a pas accepté votre entrée dans ce salon. D'autres salons vous attendent."}
+              {MESSAGES_SORTIE[sortie].texte} D&apos;autres salons vous attendent.
             </p>
             <Link href="/" className="bouton mt-5 w-full">Voir les autres salons</Link>
           </>
