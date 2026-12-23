@@ -24,7 +24,7 @@ Plateforme d'appels de groupe (audio + vidéo, 2 à 10 personnes) pour pratiquer
   - `GET /api/salons` ne montre que les salons dont le propriétaire est présent.
 - `src/components/Conference.tsx` est une copie traduite de `VideoConference`/`ControlBar`/`Chat` de `@livekit/components-react`, dont les libellés sont en anglais en dur. Garder les libellés en français.
 - Discussion (`src/components/Discussion.tsx`) : clavier de l'appareil, sans sélecteur d'émojis ni stickers (demande de Babacar). On répond en touchant un message ou en le glissant vers la droite, ou avec la flèche sur ordinateur. Safari iOS n'ouvre le clavier que pour un focus donné dans un `click`, pas dans un `touchend` après glissement. Le champ reste en 16 px minimum, sinon iOS zoome.
-- PWA : `src/app/manifest.ts`, icônes `public/icons/`, `public/sw.js`. Le service worker ne met en cache que la page hors ligne : ne jamais y cacher l'API ni les appels.
+- PWA : `src/app/manifest.ts`, icônes `public/icons/`, `public/sw.js`. Le service worker ne met en cache que la page hors ligne : ne jamais y cacher l'API ni les appels. Pas de bouton « Installer l'app » (demande de Babacar) : ne pas le remettre.
 
 ## Économie des quotas gratuits
 - L'accueil rafraîchit `/api/salons` toutes les 10 s, seulement onglet visible. La réponse est cachée 5 s par le CDN (`s-maxage=5`, sans stale-while-revalidate : un nouveau salon apparaît en 15 s au pire). Ne pas réduire ces valeurs sans raison : offre Hobby de Vercel = 1 M d'appels de fonction par mois.

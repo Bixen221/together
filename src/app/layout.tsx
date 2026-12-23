@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Fraunces, Inter } from "next/font/google";
-import { EnregistrementSW } from "@/components/Installer";
+import { EnregistrementSW } from "@/components/EnregistrementSW";
 import "./globals.css";
 
 const titres = Fraunces({ variable: "--font-titres", subsets: ["latin"], weight: ["600", "700"] });
