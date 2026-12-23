@@ -117,7 +117,7 @@ export function ModaleCreation({ ouverte, onFermer, langueParDefaut }: { ouverte
         </div>
 
         <p className="rounded-xl bg-voile p-3 text-sm text-doux">
-          Vous serez le propriétaire du salon : chaque personne qui veut entrer attend votre accord.
+          Vous serez le propriétaire du salon : chaque personne qui veut entrer attend votre accord, et le salon ferme quand vous le quittez.
         </p>
 
         <button className="bouton w-full" disabled={!valide || envoi}>

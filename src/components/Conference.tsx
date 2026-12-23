@@ -43,7 +43,7 @@ function useEcranEtroit(largeur: number) {
   );
 }
 
-function BarreControles({ chatOuvert }: { chatOuvert: boolean }) {
+function BarreControles({ chatOuvert, onQuitter }: { chatOuvert: boolean; onQuitter?: () => void }) {
   const etroit = useEcranEtroit(chatOuvert ? 1280 : 760);
   const texte = !etroit;
   const permissions = useLocalParticipantPermissions();
@@ -96,7 +96,7 @@ function BarreControles({ chatOuvert }: { chatOuvert: boolean }) {
           {texte && "Discussion"}
         </ChatToggle>
       )}
-      <DisconnectButton>
+      <DisconnectButton onClick={onQuitter}>
         <LeaveIcon />
         {texte && "Quitter"}
       </DisconnectButton>
@@ -115,7 +115,8 @@ function OuvrirDiscussion() {
   return null;
 }
 
-export function Conference() {
+/** `onQuitter` est appelé au clic sur « Quitter », pas quand la page se ferme ou se recharge. */
+export function Conference({ onQuitter }: { onQuitter?: () => void }) {
   const [etat, setEtat] = React.useState<WidgetState>({ showChat: false, unreadMessages: 0, showSettings: false });
   const dernierPartage = React.useRef<TrackReferenceOrPlaceholder | null>(null);
   const contexte = useCreateLayoutContext();
@@ -167,7 +168,7 @@ export function Conference() {
               </FocusLayoutContainer>
             </div>
           )}
-          <BarreControles chatOuvert={etat.showChat} />
+          <BarreControles chatOuvert={etat.showChat} onQuitter={onQuitter} />
         </div>
         <Discussion visible={!!etat.showChat} />
         <OuvrirDiscussion />
