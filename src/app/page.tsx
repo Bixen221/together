@@ -134,12 +134,13 @@ export default function Accueil() {
           <h2 id="titre-langues" className="text-sm font-semibold uppercase tracking-wide text-doux">
             Choisissez une langue
           </h2>
-          <ul className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4">
+          {/* Une seule ligne : elle défile au doigt, jusqu'aux bords de l'écran, quand tout ne tient pas. */}
+          <ul className="sans-barre -mx-4 mt-1.5 flex gap-2 overflow-x-auto px-4 py-1.5 sm:-mx-6 sm:px-6">
             {LANGUES.map((l) => {
               const n = compte(l.code);
               const actif = filtre === l.code;
               return (
-                <li key={l.code}>
+                <li key={l.code} className="shrink-0">
                   <button
                     type="button"
                     onClick={() => {
@@ -147,15 +148,13 @@ export default function Accueil() {
                       if (!actif) setTimeout(() => listeRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
                     }}
                     aria-pressed={actif}
-                    className={`flex w-full items-center rounded-2xl border px-4 py-3.5 text-left transition sm:py-4 ${
-                      actif ? "border-transparent text-white shadow-lg" : "border-trait bg-carte hover:-translate-y-0.5 hover:shadow-md"
+                    className={`whitespace-nowrap rounded-full border px-3.5 py-2 text-sm font-semibold transition ${
+                      actif ? "border-transparent text-white" : "border-trait bg-carte hover:border-doux"
                     }`}
                     style={actif ? { background: l.couleur } : undefined}
                   >
-                    <span className="min-w-0 flex-1 truncate font-semibold">
-                      {l.natif}
-                      {n > 0 && <span className={`ml-1.5 ${actif ? "text-white/80" : "text-accent"}`}>({n})</span>}
-                    </span>
+                    {l.natif}
+                    {n > 0 && <span className={`ml-1 ${actif ? "text-white/80" : "text-accent"}`}>({n})</span>}
                   </button>
                 </li>
               );
