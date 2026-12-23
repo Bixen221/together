@@ -1,6 +1,8 @@
 "use client";
 /**
- * Discussion du salon : messages, émojis, stickers et réponses à un message.
+ * Discussion du salon : messages et réponses à un message.
+ * On écrit avec le clavier de l'appareil, qui a déjà ses émojis. On répond en glissant un message vers la droite,
+ * ou avec la flèche affichée à côté.
  * Chaque message voyage dans le chat LiveKit sous forme de JSON (voir `encoder` / `decoder`).
  */
 import * as React from "react";
@@ -8,28 +10,11 @@ import { useChat, useLayoutContext, ChatToggle, ChatCloseIcon } from "@livekit/c
 import type { ReceivedChatMessage } from "@livekit/components-core";
 
 type Reponse = { id: string; de: string; extrait: string };
-type Contenu = { type: "texte" | "sticker"; texte: string; reponse?: Reponse };
+type Contenu = { texte: string; reponse?: Reponse };
 
-const EMOJIS = [
-  "😀", "😂", "🥲", "😊", "😍", "🤩", "😎", "🤔", "😅", "😮", "😢", "😡",
-  "👍", "👎", "👏", "🙏", "🙌", "👋", "💪", "🤝", "✌️", "👌", "🫶", "❤️",
-  "🔥", "🎉", "✨", "💯", "✅", "❌", "❓", "💡", "📚", "🗣️", "🌍", "☕",
-];
-
-// Stickers : de grands émojis et des petites phrases utiles quand on pratique une langue.
-const STICKERS: { texte: string; fond?: string }[] = [
-  { texte: "👋" }, { texte: "🎉" }, { texte: "😂" }, { texte: "👏" }, { texte: "🔥" }, { texte: "❤️" }, { texte: "🤯" }, { texte: "🙏" },
-  { texte: "Bonjour !", fond: "#2f5bea" },
-  { texte: "Hello!", fond: "#d93f3f" },
-  { texte: "¡Hola!", fond: "#e8a317" },
-  { texte: "Nanga def ?", fond: "#c2571a" },
-  { texte: "Merci !", fond: "#1e8a4c" },
-  { texte: "Bravo !", fond: "#7a4fd1" },
-  { texte: "Tu peux répéter ?", fond: "#3c6e9f" },
-  { texte: "Plus lentement 🙏", fond: "#8f2d56" },
-  { texte: "Je n'ai pas compris", fond: "#3a3a3a" },
-  { texte: "Comment on dit… ?", fond: "#0f9d8a" },
-];
+// Glissement d'un message vers la droite, en pixels.
+const GLISSE_SEUIL = 56; // au-delà, relâcher déclenche la réponse
+const GLISSE_MAX = 72;
 
 function encoder(c: Contenu) {
   return JSON.stringify({ together: 1, ...c });
@@ -39,15 +24,17 @@ function decoder(message: string): Contenu {
   try {
     const m = JSON.parse(message);
     if (m && m.together === 1 && typeof m.texte === "string") {
-      return { type: m.type === "sticker" ? "sticker" : "texte", texte: m.texte, reponse: m.reponse };
+      return { texte: m.texte, reponse: m.reponse };
     }
   } catch {
     /* message texte brut */
   }
-  return { type: "texte", texte: message };
+  return { texte: message };
 }
 
-const estEmojiSeul = (t: string) => /^\p{Extended_Pictographic}(\uFE0F|\u200D\p{Extended_Pictographic})*$/u.test(t.trim());
+// Un émoji seul s'affiche en grand, y compris les drapeaux et les teintes de peau du clavier.
+const estEmojiSeul = (t: string) =>
+  /^(\p{Regional_Indicator}{2}|\p{Extended_Pictographic}[\uFE0F\p{Emoji_Modifier}]*(\u200D\p{Extended_Pictographic}[\uFE0F\p{Emoji_Modifier}]*)*)$/u.test(t.trim());
 
 function heure(ts: number) {
   return new Date(ts).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
@@ -61,17 +48,51 @@ function IconeRepondre() {
   );
 }
 
-function Sticker({ texte, grand }: { texte: string; grand?: boolean }) {
-  const s = STICKERS.find((x) => x.texte === texte);
-  if (!s?.fond) return <span className={grand ? "text-6xl leading-none" : "text-3xl leading-none"}>{texte}</span>;
-  return (
-    <span
-      className={`inline-block -rotate-2 rounded-2xl font-titres font-bold text-white shadow-lg ${grand ? "px-4 py-3 text-xl" : "px-2 py-1.5 text-sm"}`}
-      style={{ background: s.fond }}
-    >
-      {texte}
-    </span>
-  );
+/** Glisser un message vers la droite pour y répondre. Le défilement vertical reste au navigateur. */
+function useGlisser(onGlisse: () => void) {
+  const depart = React.useRef<{ x: number; y: number; actif: boolean } | null>(null);
+  const [decalage, setDecalage] = React.useState(0);
+
+  function finir() {
+    depart.current = null;
+    setDecalage(0);
+  }
+
+  return {
+    decalage,
+    gestes: {
+      onTouchStart(e: React.TouchEvent) {
+        const t = e.touches[0];
+        if (e.touches.length > 1) finir();
+        else depart.current = { x: t.clientX, y: t.clientY, actif: false };
+      },
+      onTouchMove(e: React.TouchEvent) {
+        const d = depart.current;
+        if (!d) return;
+        const dx = e.touches[0].clientX - d.x;
+        const dy = e.touches[0].clientY - d.y;
+        if (!d.actif) {
+          if (Math.hypot(dx, dy) < 8) return;
+          if (dx <= Math.abs(dy)) {
+            depart.current = null;
+            return;
+          }
+          d.actif = true;
+        }
+        const suivant = Math.min(Math.max(dx, 0), GLISSE_MAX);
+        if (decalage < GLISSE_SEUIL && suivant >= GLISSE_SEUIL) navigator.vibrate?.(10);
+        setDecalage(suivant);
+      },
+      // iOS n'ouvre le clavier que si le champ reçoit le focus pendant l'événement du doigt : pas de délai ici.
+      onTouchEnd(e: React.TouchEvent) {
+        const d = depart.current;
+        const atteint = !!d?.actif && e.changedTouches[0].clientX - d.x >= GLISSE_SEUIL;
+        finir();
+        if (atteint) onGlisse();
+      },
+      onTouchCancel: finir,
+    },
+  };
 }
 
 function Message({
@@ -89,18 +110,35 @@ function Message({
 }) {
   const moi = !!msg.from?.isLocal;
   const nom = msg.from?.name || "Invité";
-  const grandEmoji = contenu.type === "texte" && estEmojiSeul(contenu.texte);
+  const grandEmoji = estEmojiSeul(contenu.texte);
+  const { decalage, gestes } = useGlisser(onRepondre);
   return (
-    <li id={`msg-${msg.id}`} className={`group flex flex-col ${moi ? "items-end" : "items-start"} ${suite ? "mt-0.5" : "mt-3"}`}>
+    <li
+      id={`msg-${msg.id}`}
+      {...gestes}
+      className={`group relative flex touch-pan-y touch-pinch-zoom flex-col ${moi ? "items-end" : "items-start"} ${suite ? "mt-0.5" : "mt-3"}`}
+    >
       {!suite && (
         <span className="mb-1 px-1 text-xs text-white/50">
           {moi ? "Vous" : nom} · {heure(msg.timestamp)}
         </span>
       )}
-      <div className={`flex max-w-[85%] items-end gap-1 ${moi ? "flex-row-reverse" : ""}`}>
+      {decalage > 0 && (
+        <span
+          aria-hidden
+          className={`absolute bottom-1 left-0 grid size-8 place-items-center rounded-full text-white ${decalage >= GLISSE_SEUIL ? "bg-accent" : "bg-white/10"}`}
+          style={{ opacity: decalage / GLISSE_SEUIL }}
+        >
+          <IconeRepondre />
+        </span>
+      )}
+      <div
+        className={`flex max-w-[85%] items-end gap-1 ${moi ? "flex-row-reverse" : ""} ${decalage ? "" : "transition-transform"}`}
+        style={decalage ? { transform: `translateX(${decalage}px)` } : undefined}
+      >
         <div
           className={
-            contenu.type === "sticker" || grandEmoji
+            grandEmoji
               ? "py-1"
               : `rounded-2xl px-3 py-2 text-[15px] leading-snug ${moi ? "rounded-br-md bg-accent text-white" : "rounded-bl-md bg-white/10 text-white"}`
           }
@@ -110,16 +148,14 @@ function Message({
               type="button"
               onClick={() => onAllerA(contenu.reponse!.id)}
               className={`mb-1.5 block w-full rounded-lg border-l-2 px-2 py-1 text-left text-xs ${
-                moi && contenu.type === "texte" && !grandEmoji ? "border-white/70 bg-black/15" : "border-accent-clair bg-white/10"
+                moi && !grandEmoji ? "border-white/70 bg-black/15" : "border-accent-clair bg-white/10"
               }`}
             >
               <span className="block font-semibold">{contenu.reponse.de}</span>
               <span className="line-clamp-2 opacity-80">{contenu.reponse.extrait}</span>
             </button>
           )}
-          {contenu.type === "sticker" ? (
-            <Sticker texte={contenu.texte} grand />
-          ) : grandEmoji ? (
+          {grandEmoji ? (
             <span className="text-5xl leading-none">{contenu.texte}</span>
           ) : (
             <span className="whitespace-pre-wrap break-words">{contenu.texte}</span>
@@ -129,7 +165,8 @@ function Message({
           type="button"
           onClick={onRepondre}
           aria-label={`Répondre à ${nom}`}
-          className="mb-1 grid size-7 shrink-0 place-items-center rounded-full text-white/40 transition hover:bg-white/10 hover:text-white sm:opacity-0 sm:group-hover:opacity-100 sm:focus:opacity-100"
+          title="Répondre"
+          className="mb-1 grid size-7 shrink-0 place-items-center rounded-full text-white/40 transition hover:bg-white/10 hover:text-white pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:focus-visible:opacity-100"
         >
           <IconeRepondre />
         </button>
@@ -146,7 +183,6 @@ export function Discussion({ visible }: { visible: boolean }) {
   const dernierLu = React.useRef(0);
   const [texte, setTexte] = React.useState("");
   const [reponse, setReponse] = React.useState<Reponse | null>(null);
-  const [panneau, setPanneau] = React.useState<null | "emojis" | "stickers">(null);
 
   const messages = React.useMemo(() => chatMessages.map((m) => ({ msg: m, contenu: decoder(m.message) })), [chatMessages]);
 
@@ -168,37 +204,21 @@ export function Discussion({ visible }: { visible: boolean }) {
     }
   }, [chatMessages, widget]);
 
-  async function envoyer(c: Omit<Contenu, "reponse">) {
-    await send(encoder({ ...c, ...(reponse ? { reponse } : {}) }));
-    setReponse(null);
-  }
-
   async function surEnvoi(e: React.FormEvent) {
     e.preventDefault();
     const t = texte.trim();
     if (!t) return;
     setTexte("");
-    setPanneau(null);
-    await envoyer({ type: "texte", texte: t.slice(0, 1000) });
-    champ.current?.focus();
-  }
-
-  function ajouterEmoji(emoji: string) {
-    const el = champ.current;
-    const debut = el?.selectionStart ?? texte.length;
-    const fin = el?.selectionEnd ?? texte.length;
-    setTexte(texte.slice(0, debut) + emoji + texte.slice(fin));
-    requestAnimationFrame(() => {
-      el?.focus();
-      el?.setSelectionRange(debut + emoji.length, debut + emoji.length);
-    });
+    setReponse(null);
+    champ.current?.focus(); // le clavier reste ouvert pour le message suivant
+    await send(encoder({ texte: t.slice(0, 1000), ...(reponse ? { reponse } : {}) }));
   }
 
   function repondreA(msg: ReceivedChatMessage, contenu: Contenu) {
     setReponse({
       id: msg.id,
-      de: msg.from?.isLocal ? "Vous" : msg.from?.name || "Invité",
-      extrait: (contenu.type === "sticker" ? `Sticker ${contenu.texte}` : contenu.texte).slice(0, 120),
+      de: msg.from?.name || "Invité",
+      extrait: contenu.texte.slice(0, 120),
     });
     champ.current?.focus();
   }
@@ -218,7 +238,7 @@ export function Discussion({ visible }: { visible: boolean }) {
         </ChatToggle>
       </div>
 
-      <ul ref={liste} className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
+      <ul ref={liste} className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3 pb-3">
         {messages.length === 0 && (
           <li className="mt-6 px-4 text-center text-sm text-white/50">
             Dites bonjour 👋 Les messages sont visibles par tout le salon et disparaissent à la fermeture.
@@ -240,37 +260,6 @@ export function Discussion({ visible }: { visible: boolean }) {
         })}
       </ul>
 
-      {panneau && (
-        <div className="max-h-48 overflow-y-auto border-t border-white/10 bg-black/30 p-2">
-          {panneau === "emojis" ? (
-            <div className="grid grid-cols-8 gap-1">
-              {EMOJIS.map((e) => (
-                <button key={e} type="button" onClick={() => ajouterEmoji(e)} className="rounded-lg p-1.5 text-2xl hover:bg-white/10">
-                  {e}
-                </button>
-              ))}
-            </div>
-          ) : (
-            <div className="flex flex-wrap items-center gap-2">
-              {STICKERS.map((s) => (
-                <button
-                  key={s.texte}
-                  type="button"
-                  disabled={isSending}
-                  onClick={() => {
-                    setPanneau(null);
-                    envoyer({ type: "sticker", texte: s.texte });
-                  }}
-                  className="rounded-xl p-1.5 transition hover:scale-105 hover:bg-white/10"
-                >
-                  <Sticker texte={s.texte} />
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
       {reponse && (
         <div className="flex items-center gap-2 border-t border-white/10 bg-black/30 px-3 py-2 text-xs text-white">
           <IconeRepondre />
@@ -285,40 +274,21 @@ export function Discussion({ visible }: { visible: boolean }) {
       )}
 
       <form onSubmit={surEnvoi} className="flex items-center gap-1 border-t border-white/10 p-2">
-        <button
-          type="button"
-          onClick={() => setPanneau(panneau === "emojis" ? null : "emojis")}
-          aria-pressed={panneau === "emojis"}
-          aria-label="Émojis"
-          className={`grid size-10 shrink-0 place-items-center rounded-full text-xl hover:bg-white/10 ${panneau === "emojis" ? "bg-white/15" : ""}`}
-        >
-          😊
-        </button>
-        <button
-          type="button"
-          onClick={() => setPanneau(panneau === "stickers" ? null : "stickers")}
-          aria-pressed={panneau === "stickers"}
-          aria-label="Stickers"
-          className={`grid size-10 shrink-0 place-items-center rounded-full hover:bg-white/10 ${panneau === "stickers" ? "bg-white/15" : ""}`}
-        >
-          <svg aria-hidden viewBox="0 0 24 24" className="size-5 text-white" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M15.5 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h9.5L21 14.5V5a2 2 0 0 0-2-2h-3.5ZM14 21v-5a2 2 0 0 1 2-2h5" strokeLinejoin="round" />
-            <path d="M8 10h.01M14 10h.01M8.5 14.5a4 4 0 0 0 4 0" strokeLinecap="round" />
-          </svg>
-        </button>
         <input
           ref={champ}
           value={texte}
           onChange={(e) => setTexte(e.target.value)}
-          className="min-w-0 flex-1 rounded-full bg-white/10 px-4 py-2.5 text-[15px] text-white outline-none placeholder:text-white/40 focus:bg-white/15"
+          className="min-w-0 flex-1 rounded-full bg-white/10 px-4 py-2 text-base text-white outline-none placeholder:text-white/40 focus:bg-white/15"
           placeholder={reponse ? `Répondre à ${reponse.de}…` : "Écrire un message…"}
           maxLength={1000}
+          autoComplete="off"
           enterKeyHint="send"
           onKeyDown={(e) => e.stopPropagation()}
           onKeyUp={(e) => e.stopPropagation()}
         />
         <button
           type="submit"
+          onMouseDown={(e) => e.preventDefault()} // sinon le champ perd le focus et le clavier se ferme
           disabled={isSending || !texte.trim()}
           aria-label="Envoyer"
           className="grid size-10 shrink-0 place-items-center rounded-full bg-accent text-white transition hover:bg-accent-fonce disabled:opacity-40"
