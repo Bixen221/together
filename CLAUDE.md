@@ -23,6 +23,7 @@ Plateforme d'appels de groupe (audio + vidéo, 2 à 10 personnes) pour pratiquer
   - Page fermée, rechargée ou coupure : les invités (`SurveillanceProprio`) attendent `DELAI_RETOUR_S` puis appellent `/api/fermeture` sans clé. Le serveur vérifie que le propriétaire est absent.
   - `GET /api/salons` ne montre que les salons dont le propriétaire est présent.
 - `src/components/Conference.tsx` est une copie traduite de `VideoConference`/`ControlBar`/`Chat` de `@livekit/components-react`, dont les libellés sont en anglais en dur. Garder les libellés en français.
+- Discussion (`src/components/Discussion.tsx`) : clavier de l'appareil, sans sélecteur d'émojis ni stickers (demande de Babacar). On répond en glissant un message vers la droite, ou avec la flèche. Le champ reste en 16 px minimum, sinon iOS zoome.
 - PWA : `src/app/manifest.ts`, icônes `public/icons/`, `public/sw.js`. Le service worker ne met en cache que la page hors ligne : ne jamais y cacher l'API ni les appels.
 
 ## Économie des quotas gratuits
